@@ -1,0 +1,1046 @@
+import React, { useState, useEffect, useCallback } from 'react';
+import {
+  X,
+  Plus,
+  Trash2,
+  RotateCcw,
+  Download,
+  LogIn,
+  LogOut,
+  Inbox,
+  RefreshCw,
+  Check,
+  Lock,
+} from 'lucide-react';
+import { type User } from 'firebase/auth';
+import {
+  ChurchConfig,
+  ChurchEvent,
+  PrayerSubmissionRecord,
+  ServiceTime,
+  SubscriberRecord,
+  VisitSubmissionRecord,
+} from '../types/church';
+import {
+  deriveInitials,
+  hashPasscode,
+  isAuthorizedAdminEmail,
+  validateChurchProfilePatch,
+} from '../utils/churchLogic';
+import { signInChurchAdmin, signOutChurchAdmin } from '../firebase';
+import {
+  deleteInboxItem,
+  fetchChurchInbox,
+  markInboxItemReviewed,
+} from '../services/churchService';
+
+interface CustomizeDrawerProps {
+  isOpen: boolean;
+  church: ChurchConfig;
+  currentUser: User | null;
+  onSave: (updated: ChurchConfig) => Promise<{ publishedGlobally: boolean }>;
+  onReset: () => void;
+  onClose: () => void;
+}
+
+type EditorTab = 'inbox' | 'identity' | 'services' | 'events' | 'contact';
+
+export const CustomizeDrawer: React.FC<CustomizeDrawerProps> = ({
+  isOpen,
+  church,
+  currentUser,
+  onSave,
+  onReset,
+  onClose,
+}) => {
+  const [draft, setDraft] = useState<ChurchConfig>(church);
+  const [tab, setTab] = useState<EditorTab>('inbox');
+  const [errors, setErrors] = useState<Record<string, string>>({});
+  const [savedMessage, setSavedMessage] = useState('');
+  const [saving, setSaving] = useState(false);
+  const [newPasscode, setNewPasscode] = useState('');
+
+  // Auth & Inbox state
+  const [authError, setAuthError] = useState('');
+  const [authBusy, setAuthBusy] = useState(false);
+  const [inboxLoading, setInboxLoading] = useState(false);
+  const [inboxError, setInboxError] = useState('');
+  const [visits, setVisits] = useState<VisitSubmissionRecord[]>([]);
+  const [prayers, setPrayers] = useState<PrayerSubmissionRecord[]>([]);
+  const [subscribers, setSubscribers] = useState<SubscriberRecord[]>([]);
+
+  const isAdmin =
+    Boolean(currentUser?.emailVerified) && isAuthorizedAdminEmail(currentUser?.email);
+
+  const loadInbox = useCallback(async () => {
+    if (!isAdmin) return;
+    setInboxLoading(true);
+    setInboxError('');
+    try {
+      const data = await fetchChurchInbox();
+      setVisits(data.visits);
+      setPrayers(data.prayers);
+      setSubscribers(data.subscribers);
+    } catch {
+      setInboxError('Unable to load submissions right now.');
+    } finally {
+      setInboxLoading(false);
+    }
+  }, [isAdmin]);
+
+  useEffect(() => {
+    if (isOpen) {
+      setDraft(church);
+      setErrors({});
+      setSavedMessage('');
+      setNewPasscode('');
+      setAuthError('');
+      if (isAdmin) {
+        void loadInbox();
+      }
+    }
+  }, [isOpen, church, isAdmin, loadInbox]);
+
+  useEffect(() => {
+    if (!isOpen) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') onClose();
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [isOpen, onClose]);
+
+  if (!isOpen) return null;
+
+  const handleSignIn = async () => {
+    setAuthError('');
+    setAuthBusy(true);
+    try {
+      await signInChurchAdmin();
+    } catch (err) {
+      setAuthError(
+        err instanceof Error ? err.message : 'Google Sign-In was cancelled or failed.'
+      );
+    } finally {
+      setAuthBusy(false);
+    }
+  };
+
+  const handleSignOut = async () => {
+    setAuthBusy(true);
+    try {
+      await signOutChurchAdmin();
+      setVisits([]);
+      setPrayers([]);
+      setSubscribers([]);
+    } finally {
+      setAuthBusy(false);
+    }
+  };
+
+  const handleSave = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const validation = validateChurchProfilePatch({
+      churchName: draft.churchName,
+      email: draft.email,
+      address: draft.address,
+      phone: draft.phone,
+    });
+    if (!validation.valid) {
+      setErrors(validation.errors);
+      if (validation.errors.churchName) {
+        setTab('identity');
+      } else {
+        setTab('contact');
+      }
+      return;
+    }
+
+    setSaving(true);
+    let nextPasscodeHash = draft.directoryPasscodeHash;
+    if (newPasscode.trim().length > 0) {
+      if (newPasscode.trim().length < 4) {
+        setErrors({ passcode: 'Member passcode must be at least 4 characters.' });
+        setTab('contact');
+        setSaving(false);
+        return;
+      }
+      nextPasscodeHash = await hashPasscode(newPasscode.trim());
+    }
+
+    const updated: ChurchConfig = {
+      ...draft,
+      directoryPasscodeHash: nextPasscodeHash,
+      shortInitials: deriveInitials(draft.churchName),
+    };
+    setErrors({});
+    try {
+      const res = await onSave(updated);
+      setNewPasscode('');
+      setSavedMessage(
+        res.publishedGlobally
+          ? 'Published globally to church website'
+          : 'Saved locally (sign in as admin to publish globally)'
+      );
+      window.setTimeout(() => setSavedMessage(''), 4000);
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const handleAddService = () => {
+    const next: ServiceTime = {
+      id: `svc-${Date.now()}`,
+      time: '5:00 PM',
+      title: 'Evening Prayer',
+      duration: 'Every Saturday',
+      notes: 'Prayer & Scripture',
+    };
+    setDraft({ ...draft, services: [...draft.services, next] });
+  };
+
+  const handleRemoveService = (id: string) => {
+    if (draft.services.length <= 1) return;
+    setDraft({
+      ...draft,
+      services: draft.services.filter((s) => s.id !== id),
+    });
+  };
+
+  const handleAddEvent = () => {
+    const next: ChurchEvent = {
+      id: `evt-${Date.now()}`,
+      title: 'New Church Gathering',
+      date: '2026-12-20',
+      time: '6:00 PM',
+      location: 'Main Sanctuary',
+      category: 'Fellowship',
+      description: 'Add a short description for your church event.',
+      rsvpCount: 0,
+    };
+    setDraft({ ...draft, events: [...draft.events, next] });
+  };
+
+  const handleExportJson = () => {
+    const blob = new Blob([JSON.stringify(draft, null, 2)], {
+      type: 'application/json',
+    });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = 'church-website-config.json';
+    a.click();
+    URL.revokeObjectURL(url);
+  };
+
+  return (
+    <div
+      className="fixed inset-0 z-50 flex justify-end bg-black/55 backdrop-blur-xs"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="customize-drawer-title"
+    >
+      <div className="w-full max-w-2xl bg-white h-full flex flex-col shadow-2xl border-l border-[#E5DFD6]">
+        {/* Header */}
+        <div className="px-6 py-4 border-b border-[#EAE5DD] flex items-center justify-between gap-4">
+          <div>
+            <p className="text-xs uppercase tracking-[0.16em] text-[#85613E] font-medium">
+              Church Leadership Portal
+            </p>
+            <h2 id="customize-drawer-title" className="font-serif text-2xl text-[#231F1D]">
+              Submissions Inbox & Church Settings
+            </h2>
+          </div>
+          <button
+            type="button"
+            onClick={onClose}
+            aria-label="Close customizer"
+            className="w-10 h-10 inline-flex items-center justify-center text-[#6D635B] hover:text-[#231F1D] rounded-full cursor-pointer"
+          >
+            <X className="w-5 h-5" />
+          </button>
+        </div>
+
+        {/* Auth Status Bar */}
+        <div className="px-6 py-3 bg-[#F7F5F1] border-b border-[#EAE5DD] flex flex-wrap items-center justify-between gap-3">
+          {currentUser ? (
+            <div className="flex flex-wrap items-center justify-between w-full gap-2">
+              <div className="text-xs text-[#4A433E]">
+                <span className="font-semibold text-[#231F1D]">
+                  {currentUser.email}
+                </span>
+                {isAdmin ? (
+                  <span className="ml-2 text-[#85613E] font-medium">
+                    · Authorized Church Admin
+                  </span>
+                ) : (
+                  <span className="ml-2 text-red-700 font-medium">
+                    · Not authorized for admin inbox
+                  </span>
+                )}
+              </div>
+              <button
+                type="button"
+                onClick={handleSignOut}
+                disabled={authBusy}
+                className="inline-flex items-center gap-1.5 px-3.5 py-1.5 text-xs font-semibold text-[#231F1D] border border-[#D4C9BA] hover:border-[#A07850] rounded-full cursor-pointer"
+              >
+                <LogOut className="w-3.5 h-3.5" aria-hidden="true" />
+                <span>Sign Out</span>
+              </button>
+            </div>
+          ) : (
+            <div className="flex flex-wrap items-center justify-between w-full gap-2">
+              <p className="text-xs text-[#4A433E]">
+                Sign in with an authorized church email to read submitted forms and publish edits live.
+              </p>
+              <button
+                type="button"
+                onClick={handleSignIn}
+                disabled={authBusy}
+                className="inline-flex items-center gap-1.5 px-4 py-1.5 text-xs font-semibold uppercase tracking-[0.1em] text-white bg-[#231F1D] hover:bg-[#3A332F] rounded-full cursor-pointer"
+              >
+                <LogIn className="w-3.5 h-3.5" aria-hidden="true" />
+                <span>{authBusy ? 'Signing In...' : 'Admin Sign In'}</span>
+              </button>
+            </div>
+          )}
+          {authError && <p className="w-full text-xs text-red-700">{authError}</p>}
+        </div>
+
+        {/* Section Tabs */}
+        <div className="px-6 pt-3 pb-2 border-b border-[#EAE5DD] bg-[#F7F5F1]">
+          <div role="tablist" aria-label="Church editor sections" className="flex flex-wrap gap-2">
+            {(
+              [
+                { id: 'inbox', label: 'Submissions Inbox' },
+                { id: 'identity', label: 'Identity & Copy' },
+                { id: 'services', label: `Services (${draft.services.length})` },
+                { id: 'events', label: `Events (${draft.events.length})` },
+                { id: 'contact', label: 'Contact & Privacy' },
+              ] as const
+            ).map((t) => (
+              <button
+                key={t.id}
+                type="button"
+                role="tab"
+                aria-selected={tab === t.id}
+                onClick={() => setTab(t.id)}
+                className={`px-3.5 py-2 text-xs font-semibold rounded-md transition-colors whitespace-nowrap cursor-pointer ${
+                  tab === t.id
+                    ? 'bg-white text-[#231F1D] shadow-xs'
+                    : 'text-[#6D635B] hover:text-[#231F1D]'
+                }`}
+              >
+                {t.label}
+              </button>
+            ))}
+          </div>
+        </div>
+
+        {/* Body */}
+        {tab === 'inbox' ? (
+          <div className="flex-1 overflow-y-auto p-6 space-y-6">
+            {!isAdmin ? (
+              <div className="p-6 bg-[#F7F5F1] border border-[#E5DFD6] text-center space-y-3">
+                <Inbox className="w-8 h-8 text-[#85613E] mx-auto" aria-hidden="true" />
+                <h3 className="font-serif text-2xl text-[#231F1D]">
+                  Church Submissions Protected
+                </h3>
+                <p className="text-sm text-[#4A433E] max-w-md mx-auto">
+                  Visitor plans, confidential prayer requests, and subscriber emails are delivered to{' '}
+                  <strong>{church.email}</strong> and stored privately in the church database. Sign in with an authorized Google account above to inspect them here.
+                </p>
+              </div>
+            ) : (
+              <>
+                <div className="flex items-center justify-between">
+                  <p className="text-sm text-[#4A433E]">
+                    Submissions stored in Firestore and forwarded to <strong>{church.email}</strong>.
+                  </p>
+                  <button
+                    type="button"
+                    onClick={() => void loadInbox()}
+                    disabled={inboxLoading}
+                    className="inline-flex items-center gap-1.5 px-3.5 py-1.5 text-xs font-semibold text-[#231F1D] border border-[#D4C9BA] hover:border-[#A07850] rounded-full cursor-pointer"
+                  >
+                    <RefreshCw className={`w-3.5 h-3.5 ${inboxLoading ? 'animate-spin' : ''}`} aria-hidden="true" />
+                    <span>Refresh</span>
+                  </button>
+                </div>
+
+                {inboxError && (
+                  <p className="text-xs text-red-700 bg-red-50 border border-red-200 px-3 py-2">
+                    {inboxError}
+                  </p>
+                )}
+
+                {/* Visit Plans */}
+                <div className="space-y-2.5">
+                  <h3 className="text-xs font-semibold uppercase tracking-[0.14em] text-[#85613E]">
+                    Plan a Visit ({visits.length})
+                  </h3>
+                  {visits.length === 0 ? (
+                    <p className="text-xs text-[#6D635B] bg-[#F7F5F1] p-3 border border-[#E5DFD6]">
+                      No visit requests recorded yet.
+                    </p>
+                  ) : (
+                    visits.map((v) => (
+                      <div key={v.id} className="p-4 bg-[#F7F5F1] border border-[#E5DFD6] space-y-1.5">
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="text-sm font-semibold text-[#231F1D]">
+                            {v.name} · <span className="text-xs font-normal text-[#6D635B]">{v.email}</span>
+                          </span>
+                          <span className="text-[11px] uppercase tracking-[0.1em] text-[#85613E] font-semibold">
+                            {v.status}
+                          </span>
+                        </div>
+                        <p className="text-xs text-[#4A433E]">
+                          Service: {v.serviceTitle || v.serviceId} · Date: {v.visitDate}
+                          {v.phone ? ` · Phone: ${v.phone}` : ''}
+                        </p>
+                        {v.notes && <p className="text-xs text-[#4A433E] italic">“{v.notes}”</p>}
+                        <div className="flex items-center justify-between pt-1 text-[11px] text-[#6D635B]">
+                          <span>{v.createdAtText}</span>
+                          <div className="flex items-center gap-3">
+                            {v.status !== 'reviewed' && (
+                              <button
+                                type="button"
+                                onClick={async () => {
+                                  await markInboxItemReviewed('visitRequests', v.id);
+                                  await loadInbox();
+                                }}
+                                className="inline-flex items-center gap-1 text-[#85613E] hover:text-[#231F1D] font-semibold cursor-pointer"
+                              >
+                                <Check className="w-3 h-3" /> Mark Reviewed
+                              </button>
+                            )}
+                            <button
+                              type="button"
+                              onClick={async () => {
+                                await deleteInboxItem('visitRequests', v.id);
+                                await loadInbox();
+                              }}
+                              className="text-red-700 hover:text-red-900 cursor-pointer"
+                            >
+                              Delete
+                            </button>
+                          </div>
+                        </div>
+                      </div>
+                    ))
+                  )}
+                </div>
+
+                {/* Prayer Requests */}
+                <div className="space-y-2.5">
+                  <h3 className="text-xs font-semibold uppercase tracking-[0.14em] text-[#85613E]">
+                    Prayer Requests ({prayers.length})
+                  </h3>
+                  {prayers.length === 0 ? (
+                    <p className="text-xs text-[#6D635B] bg-[#F7F5F1] p-3 border border-[#E5DFD6]">
+                      No prayer requests recorded yet.
+                    </p>
+                  ) : (
+                    prayers.map((p) => (
+                      <div key={p.id} className="p-4 bg-[#F7F5F1] border border-[#E5DFD6] space-y-1.5">
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="text-sm font-semibold text-[#231F1D]">
+                            {p.name}
+                            {p.email ? (
+                              <span className="text-xs font-normal text-[#6D635B]"> · {p.email}</span>
+                            ) : null}
+                          </span>
+                          <span className="text-[11px] uppercase tracking-[0.1em] text-[#85613E] font-semibold">
+                            {p.isConfidential ? 'Confidential · ' : ''}{p.status}
+                          </span>
+                        </div>
+                        <p className="text-xs text-[#231F1D] leading-relaxed">{p.requestText}</p>
+                        <div className="flex items-center justify-between pt-1 text-[11px] text-[#6D635B]">
+                          <span>{p.createdAtText}</span>
+                          <div className="flex items-center gap-3">
+                            {p.status !== 'reviewed' && (
+                              <button
+                                type="button"
+                                onClick={async () => {
+                                  await markInboxItemReviewed('prayerRequests', p.id);
+                                  await loadInbox();
+                                }}
+                                className="inline-flex items-center gap-1 text-[#85613E] hover:text-[#231F1D] font-semibold cursor-pointer"
+                              >
+                                <Check className="w-3 h-3" /> Mark Reviewed
+                              </button>
+                            )}
+                            <button
+                              type="button"
+                              onClick={async () => {
+                                await deleteInboxItem('prayerRequests', p.id);
+                                await loadInbox();
+                              }}
+                              className="text-red-700 hover:text-red-900 cursor-pointer"
+                            >
+                              Delete
+                            </button>
+                          </div>
+                        </div>
+                      </div>
+                    ))
+                  )}
+                </div>
+
+                {/* Newsletter Subscribers */}
+                <div className="space-y-2.5">
+                  <h3 className="text-xs font-semibold uppercase tracking-[0.14em] text-[#85613E]">
+                    Stay Connected Subscribers ({subscribers.length})
+                  </h3>
+                  {subscribers.length === 0 ? (
+                    <p className="text-xs text-[#6D635B] bg-[#F7F5F1] p-3 border border-[#E5DFD6]">
+                      No subscribers recorded yet.
+                    </p>
+                  ) : (
+                    <div className="divide-y divide-[#EAE5DD] border border-[#E5DFD6] bg-[#F7F5F1]">
+                      {subscribers.map((s) => (
+                        <div key={s.id} className="px-4 py-2.5 flex items-center justify-between gap-2 text-xs">
+                          <div>
+                            <span className="font-medium text-[#231F1D]">{s.email}</span>
+                            <span className="ml-2 text-[#6D635B]">· {s.createdAtText}</span>
+                          </div>
+                          <button
+                            type="button"
+                            onClick={async () => {
+                              await deleteInboxItem('newsletterSubscribers', s.id);
+                              await loadInbox();
+                            }}
+                            className="text-red-700 hover:text-red-900 cursor-pointer"
+                          >
+                            Remove
+                          </button>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              </>
+            )}
+          </div>
+        ) : (
+          <form onSubmit={handleSave} className="flex-1 overflow-y-auto p-6 space-y-6">
+            {tab === 'identity' && (
+              <div className="space-y-4">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  <div>
+                    <label htmlFor="cfg-name" className="block text-xs font-semibold text-[#231F1D] mb-1">
+                      Church Name *
+                    </label>
+                    <input
+                      id="cfg-name"
+                      type="text"
+                      value={draft.churchName}
+                      onChange={(e) => setDraft({ ...draft, churchName: e.target.value })}
+                      className="w-full px-3.5 py-2.5 text-sm border border-[#D4C9BA] focus:border-[#A07850] focus:outline-none"
+                    />
+                    {errors.churchName && (
+                      <p className="mt-1 text-xs text-red-700">{errors.churchName}</p>
+                    )}
+                  </div>
+
+                  <div>
+                    <label htmlFor="cfg-denom" className="block text-xs font-semibold text-[#231F1D] mb-1">
+                      Tradition / Denomination
+                    </label>
+                    <input
+                      id="cfg-denom"
+                      type="text"
+                      value={draft.denomination}
+                      onChange={(e) => setDraft({ ...draft, denomination: e.target.value })}
+                      className="w-full px-3.5 py-2.5 text-sm border border-[#D4C9BA] focus:border-[#A07850] focus:outline-none"
+                    />
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  <div>
+                    <label htmlFor="cfg-city" className="block text-xs font-semibold text-[#231F1D] mb-1">
+                      City & State / Region
+                    </label>
+                    <input
+                      id="cfg-city"
+                      type="text"
+                      value={draft.cityState}
+                      onChange={(e) => setDraft({ ...draft, cityState: e.target.value })}
+                      className="w-full px-3.5 py-2.5 text-sm border border-[#D4C9BA] focus:border-[#A07850] focus:outline-none"
+                    />
+                  </div>
+
+                  <div>
+                    <label htmlFor="cfg-year" className="block text-xs font-semibold text-[#231F1D] mb-1">
+                      Founded Year
+                    </label>
+                    <input
+                      id="cfg-year"
+                      type="text"
+                      value={draft.foundedYear}
+                      onChange={(e) => setDraft({ ...draft, foundedYear: e.target.value })}
+                      className="w-full px-3.5 py-2.5 text-sm border border-[#D4C9BA] focus:border-[#A07850] focus:outline-none tabular-nums"
+                    />
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                  <div className="sm:col-span-2">
+                    <label htmlFor="cfg-hero-prefix" className="block text-xs font-semibold text-[#231F1D] mb-1">
+                      Hero Headline
+                    </label>
+                    <input
+                      id="cfg-hero-prefix"
+                      type="text"
+                      value={draft.heroTitlePrefix}
+                      onChange={(e) => setDraft({ ...draft, heroTitlePrefix: e.target.value })}
+                      className="w-full px-3.5 py-2.5 text-sm border border-[#D4C9BA] focus:border-[#A07850] focus:outline-none"
+                    />
+                  </div>
+                  <div>
+                    <label htmlFor="cfg-hero-italic" className="block text-xs font-semibold text-[#231F1D] mb-1">
+                      Italic Accent Word
+                    </label>
+                    <input
+                      id="cfg-hero-italic"
+                      type="text"
+                      value={draft.heroTitleItalic}
+                      onChange={(e) => setDraft({ ...draft, heroTitleItalic: e.target.value })}
+                      className="w-full px-3.5 py-2.5 text-sm border border-[#D4C9BA] focus:border-[#A07850] focus:outline-none"
+                    />
+                  </div>
+                </div>
+
+                <div>
+                  <label htmlFor="cfg-hero-sub" className="block text-xs font-semibold text-[#231F1D] mb-1">
+                    Hero Subtitle
+                  </label>
+                  <textarea
+                    id="cfg-hero-sub"
+                    rows={2}
+                    value={draft.heroSubtitle}
+                    onChange={(e) => setDraft({ ...draft, heroSubtitle: e.target.value })}
+                    className="w-full px-3.5 py-2.5 text-sm border border-[#D4C9BA] focus:border-[#A07850] focus:outline-none"
+                  />
+                </div>
+
+                <div>
+                  <label htmlFor="cfg-welcome-title" className="block text-xs font-semibold text-[#231F1D] mb-1">
+                    Welcome Heading
+                  </label>
+                  <input
+                    id="cfg-welcome-title"
+                    type="text"
+                    value={draft.welcomeHeading}
+                    onChange={(e) => setDraft({ ...draft, welcomeHeading: e.target.value })}
+                    className="w-full px-3.5 py-2.5 text-sm border border-[#D4C9BA] focus:border-[#A07850] focus:outline-none"
+                  />
+                </div>
+
+                <div>
+                  <label htmlFor="cfg-welcome-body" className="block text-xs font-semibold text-[#231F1D] mb-1">
+                    Welcome Description
+                  </label>
+                  <textarea
+                    id="cfg-welcome-body"
+                    rows={3}
+                    value={draft.welcomeBody}
+                    onChange={(e) => setDraft({ ...draft, welcomeBody: e.target.value })}
+                    className="w-full px-3.5 py-2.5 text-sm border border-[#D4C9BA] focus:border-[#A07850] focus:outline-none"
+                  />
+                </div>
+              </div>
+            )}
+
+            {tab === 'services' && (
+              <div className="space-y-4">
+                <div className="flex items-center justify-between">
+                  <p className="text-sm text-[#4A433E]">
+                    Manage your weekly worship and prayer times displayed in the schedule section.
+                  </p>
+                  <button
+                    type="button"
+                    onClick={handleAddService}
+                    className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-semibold uppercase tracking-[0.1em] text-white bg-[#A07850] hover:bg-[#85613E] rounded-full cursor-pointer shrink-0"
+                  >
+                    <Plus className="w-3.5 h-3.5" aria-hidden="true" />
+                    <span>Add Service</span>
+                  </button>
+                </div>
+
+                <div className="space-y-4">
+                  {draft.services.map((svc, idx) => (
+                    <div
+                      key={svc.id}
+                      className="p-4 border border-[#E5DFD6] bg-[#F7F5F1] space-y-3"
+                    >
+                      <div className="flex items-center justify-between">
+                        <span className="text-xs font-semibold uppercase tracking-[0.14em] text-[#85613E]">
+                          Service {idx + 1}
+                        </span>
+                        {draft.services.length > 1 && (
+                          <button
+                            type="button"
+                            onClick={() => handleRemoveService(svc.id)}
+                            aria-label={`Remove service ${svc.time}`}
+                            className="text-xs text-red-700 hover:text-red-900 inline-flex items-center gap-1 cursor-pointer"
+                          >
+                            <Trash2 className="w-3.5 h-3.5" />
+                            <span>Remove</span>
+                          </button>
+                        )}
+                      </div>
+
+                      <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                        <div>
+                          <label className="block text-[11px] font-semibold text-[#4A433E] mb-1">
+                            Time
+                          </label>
+                          <input
+                            type="text"
+                            value={svc.time}
+                            onChange={(e) => {
+                              const updated = draft.services.map((item) =>
+                                item.id === svc.id ? { ...item, time: e.target.value } : item
+                              );
+                              setDraft({ ...draft, services: updated });
+                            }}
+                            className="w-full px-3 py-2 text-sm bg-white border border-[#D4C9BA]"
+                          />
+                        </div>
+
+                        <div>
+                          <label className="block text-[11px] font-semibold text-[#4A433E] mb-1">
+                            Service Name
+                          </label>
+                          <input
+                            type="text"
+                            value={svc.title}
+                            onChange={(e) => {
+                              const updated = draft.services.map((item) =>
+                                item.id === svc.id ? { ...item, title: e.target.value } : item
+                              );
+                              setDraft({ ...draft, services: updated });
+                            }}
+                            className="w-full px-3 py-2 text-sm bg-white border border-[#D4C9BA]"
+                          />
+                        </div>
+
+                        <div>
+                          <label className="block text-[11px] font-semibold text-[#4A433E] mb-1">
+                            Frequency
+                          </label>
+                          <input
+                            type="text"
+                            value={svc.duration}
+                            onChange={(e) => {
+                              const updated = draft.services.map((item) =>
+                                item.id === svc.id ? { ...item, duration: e.target.value } : item
+                              );
+                              setDraft({ ...draft, services: updated });
+                            }}
+                            className="w-full px-3 py-2 text-sm bg-white border border-[#D4C9BA]"
+                          />
+                        </div>
+                      </div>
+
+                      <div>
+                        <label className="block text-[11px] font-semibold text-[#4A433E] mb-1">
+                          Notes
+                        </label>
+                        <input
+                          type="text"
+                          value={svc.notes || ''}
+                          onChange={(e) => {
+                            const updated = draft.services.map((item) =>
+                              item.id === svc.id ? { ...item, notes: e.target.value } : item
+                            );
+                            setDraft({ ...draft, services: updated });
+                          }}
+                          className="w-full px-3 py-2 text-sm bg-white border border-[#D4C9BA]"
+                        />
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            {tab === 'events' && (
+              <div className="space-y-4">
+                <div className="flex items-center justify-between">
+                  <p className="text-sm text-[#4A433E]">
+                    Edit or add upcoming gatherings for your church calendar.
+                  </p>
+                  <button
+                    type="button"
+                    onClick={handleAddEvent}
+                    className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-semibold uppercase tracking-[0.1em] text-white bg-[#A07850] hover:bg-[#85613E] rounded-full cursor-pointer shrink-0"
+                  >
+                    <Plus className="w-3.5 h-3.5" aria-hidden="true" />
+                    <span>Add Event</span>
+                  </button>
+                </div>
+
+                <div className="space-y-4">
+                  {draft.events.map((evt) => (
+                    <div
+                      key={evt.id}
+                      className="p-4 border border-[#E5DFD6] bg-[#F7F5F1] space-y-3"
+                    >
+                      <div className="flex items-center justify-between">
+                        <input
+                          type="text"
+                          aria-label="Event title"
+                          value={evt.title}
+                          onChange={(e) => {
+                            const updated = draft.events.map((item) =>
+                              item.id === evt.id ? { ...item, title: e.target.value } : item
+                            );
+                            setDraft({ ...draft, events: updated });
+                          }}
+                          className="flex-1 mr-3 px-3 py-1.5 text-sm font-semibold bg-white border border-[#D4C9BA]"
+                        />
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setDraft({
+                              ...draft,
+                              events: draft.events.filter((item) => item.id !== evt.id),
+                            })
+                          }
+                          aria-label={`Delete ${evt.title}`}
+                          className="text-xs text-red-700 hover:text-red-900 inline-flex items-center gap-1 cursor-pointer"
+                        >
+                          <Trash2 className="w-3.5 h-3.5" />
+                          <span>Remove</span>
+                        </button>
+                      </div>
+
+                      <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                        <input
+                          type="date"
+                          aria-label="Event date"
+                          value={evt.date}
+                          onChange={(e) => {
+                            const updated = draft.events.map((item) =>
+                              item.id === evt.id ? { ...item, date: e.target.value } : item
+                            );
+                            setDraft({ ...draft, events: updated });
+                          }}
+                          className="px-3 py-2 text-sm bg-white border border-[#D4C9BA] tabular-nums"
+                        />
+                        <input
+                          type="text"
+                          aria-label="Event time"
+                          value={evt.time}
+                          onChange={(e) => {
+                            const updated = draft.events.map((item) =>
+                              item.id === evt.id ? { ...item, time: e.target.value } : item
+                            );
+                            setDraft({ ...draft, events: updated });
+                          }}
+                          className="px-3 py-2 text-sm bg-white border border-[#D4C9BA]"
+                        />
+                        <input
+                          type="text"
+                          aria-label="Event location"
+                          value={evt.location}
+                          onChange={(e) => {
+                            const updated = draft.events.map((item) =>
+                              item.id === evt.id ? { ...item, location: e.target.value } : item
+                            );
+                            setDraft({ ...draft, events: updated });
+                          }}
+                          className="px-3 py-2 text-sm bg-white border border-[#D4C9BA]"
+                        />
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            {tab === 'contact' && (
+              <div className="space-y-4">
+                <div>
+                  <label htmlFor="cfg-address" className="block text-xs font-semibold text-[#231F1D] mb-1">
+                    Street Address *
+                  </label>
+                  <input
+                    id="cfg-address"
+                    type="text"
+                    value={draft.address}
+                    onChange={(e) => setDraft({ ...draft, address: e.target.value })}
+                    className="w-full px-3.5 py-2.5 text-sm border border-[#D4C9BA] focus:border-[#A07850] focus:outline-none"
+                  />
+                  {errors.address && (
+                    <p className="mt-1 text-xs text-red-700">{errors.address}</p>
+                  )}
+                </div>
+
+                <div>
+                  <label htmlFor="cfg-maps-url" className="block text-xs font-semibold text-[#231F1D] mb-1">
+                    Google Maps Location URL
+                  </label>
+                  <input
+                    id="cfg-maps-url"
+                    type="url"
+                    value={draft.mapsQuery}
+                    onChange={(e) => setDraft({ ...draft, mapsQuery: e.target.value })}
+                    placeholder="https://www.google.com/maps/search/?api=1&query=11.671218,76.177489"
+                    className="w-full px-3.5 py-2.5 text-sm border border-[#D4C9BA] focus:border-[#A07850] focus:outline-none"
+                  />
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  <div>
+                    <label htmlFor="cfg-phone" className="block text-xs font-semibold text-[#231F1D] mb-1">
+                      Pastor Phone *
+                    </label>
+                    <input
+                      id="cfg-phone"
+                      type="text"
+                      value={draft.phone}
+                      onChange={(e) => setDraft({ ...draft, phone: e.target.value })}
+                      className="w-full px-3.5 py-2.5 text-sm border border-[#D4C9BA] focus:border-[#A07850] focus:outline-none"
+                    />
+                    {errors.phone && (
+                      <p className="mt-1 text-xs text-red-700">{errors.phone}</p>
+                    )}
+                  </div>
+
+                  <div>
+                    <label htmlFor="cfg-email" className="block text-xs font-semibold text-[#231F1D] mb-1">
+                      Church Email (Receives Form Submissions) *
+                    </label>
+                    <input
+                      id="cfg-email"
+                      type="email"
+                      value={draft.email}
+                      onChange={(e) => setDraft({ ...draft, email: e.target.value })}
+                      className="w-full px-3.5 py-2.5 text-sm border border-[#D4C9BA] focus:border-[#A07850] focus:outline-none"
+                    />
+                    {errors.email && (
+                      <p className="mt-1 text-xs text-red-700">{errors.email}</p>
+                    )}
+                  </div>
+                </div>
+
+                {/* Directory Privacy Controls */}
+                <div className="p-4 bg-[#F7F5F1] border border-[#E5DFD6] space-y-3">
+                  <div className="flex items-center gap-2">
+                    <Lock className="w-4 h-4 text-[#85613E]" aria-hidden="true" />
+                    <h3 className="text-xs font-semibold uppercase tracking-[0.14em] text-[#231F1D]">
+                      Family Directory Privacy
+                    </h3>
+                  </div>
+
+                  <div className="flex items-center gap-3">
+                    <input
+                      id="cfg-dir-privacy"
+                      type="checkbox"
+                      checked={draft.directoryPrivacyEnabled !== false}
+                      onChange={(e) =>
+                        setDraft({ ...draft, directoryPrivacyEnabled: e.target.checked })
+                      }
+                      className="w-4 h-4 accent-[#A07850]"
+                    />
+                    <label htmlFor="cfg-dir-privacy" className="text-sm text-[#4A433E]">
+                      Require member passcode to view family phone numbers & registry sheet (Pastor phones remain public)
+                    </label>
+                  </div>
+
+                  <div>
+                    <label htmlFor="cfg-dir-passcode" className="block text-xs font-semibold text-[#231F1D] mb-1">
+                      Change Member Passcode (Leave blank to keep current)
+                    </label>
+                    <input
+                      id="cfg-dir-passcode"
+                      type="password"
+                      value={newPasscode}
+                      onChange={(e) => setNewPasscode(e.target.value)}
+                      placeholder="Default is MCC1987"
+                      className="w-full px-3.5 py-2 text-sm bg-white border border-[#D4C9BA] focus:border-[#A07850] focus:outline-none"
+                    />
+                    {errors.passcode && (
+                      <p className="mt-1 text-xs text-red-700">{errors.passcode}</p>
+                    )}
+                  </div>
+                </div>
+
+                <div>
+                  <label htmlFor="cfg-stream" className="block text-xs font-semibold text-[#231F1D] mb-1">
+                    Livestream Schedule
+                  </label>
+                  <input
+                    id="cfg-stream"
+                    type="text"
+                    value={draft.livestreamSchedule}
+                    onChange={(e) =>
+                      setDraft({ ...draft, livestreamSchedule: e.target.value })
+                    }
+                    className="w-full px-3.5 py-2.5 text-sm border border-[#D4C9BA] focus:border-[#A07850] focus:outline-none"
+                  />
+                </div>
+
+                <div>
+                  <label htmlFor="cfg-giving" className="block text-xs font-semibold text-[#231F1D] mb-1">
+                    Giving & Stewardship Message
+                  </label>
+                  <textarea
+                    id="cfg-giving"
+                    rows={3}
+                    value={draft.givingNote}
+                    onChange={(e) => setDraft({ ...draft, givingNote: e.target.value })}
+                    className="w-full px-3.5 py-2.5 text-sm border border-[#D4C9BA] focus:border-[#A07850] focus:outline-none"
+                  />
+                </div>
+              </div>
+            )}
+
+            {/* Footer Actions inside Form */}
+            <div className="pt-4 border-t border-[#EAE5DD] flex flex-wrap items-center justify-between gap-3">
+              <div className="flex items-center gap-3">
+                <button
+                  type="button"
+                  onClick={onReset}
+                  className="inline-flex items-center gap-1.5 text-xs font-medium text-[#6D635B] hover:text-[#231F1D] cursor-pointer"
+                >
+                  <RotateCcw className="w-3.5 h-3.5" aria-hidden="true" />
+                  <span>Reset Default</span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={handleExportJson}
+                  className="inline-flex items-center gap-1.5 text-xs font-medium text-[#6D635B] hover:text-[#231F1D] cursor-pointer"
+                >
+                  <Download className="w-3.5 h-3.5" aria-hidden="true" />
+                  <span>Export JSON</span>
+                </button>
+              </div>
+
+              <div className="flex items-center gap-3">
+                {savedMessage && (
+                  <span className="text-xs font-medium text-[#85613E]">
+                    {savedMessage}
+                  </span>
+                )}
+                <button
+                  type="submit"
+                  disabled={saving}
+                  className="px-7 py-2.5 text-xs font-semibold uppercase tracking-[0.14em] text-white bg-[#A07850] hover:bg-[#85613E] disabled:opacity-60 rounded-full transition-colors cursor-pointer"
+                >
+                  {saving ? 'Saving...' : isAdmin ? 'Publish Church Info' : 'Save Locally'}
+                </button>
+              </div>
+            </div>
+          </form>
+        )}
+      </div>
+    </div>
+  );
+};

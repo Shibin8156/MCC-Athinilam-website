@@ -1,0 +1,328 @@
+import {
+  ChurchConfig,
+  ChurchEvent,
+  FamilyMember,
+  MinistryGroup,
+  PrayerRequestData,
+  VisitFormData,
+} from '../types/church';
+import { DEFAULT_CHURCH_CONFIG } from '../data/defaultChurch';
+
+export const STORAGE_KEY = 'mcc_athinilam_website_config_v9';
+export const RSVP_STORAGE_KEY = 'mcc_athinilam_rsvps_v9';
+export const DIRECTORY_UNLOCK_SESSION_KEY = 'mcc_athinilam_dir_unlocked_v1';
+
+export const DEFAULT_MEMBER_PASSCODE = 'MCC1987';
+export const DEFAULT_MEMBER_PASSCODE_HASH =
+  '1635c59968e2f5ee23ab38e8251ec8480220a4314b87d5f75fa9f6931fe89410';
+
+export const ADMIN_EMAILS = [
+  'shibinkuriakose22@gmail.com',
+  'mccathinilam1987@gmail.com',
+];
+
+export const MCC_COORDINATES = {
+  lat: 11.671218,
+  lng: 76.177489,
+} as const;
+
+export const MCC_DIRECT_MAPS_URL =
+  'https://www.google.com/maps/search/?api=1&query=11.671218,76.177489';
+
+export const MCC_DIRECTIONS_MAPS_URL =
+  'https://www.google.com/maps/dir/?api=1&destination=11.671218,76.177489';
+
+export function resolveChurchMapsUrl(
+  rawUrl?: string,
+  fallbackAddress?: string
+): string {
+  const trimmed = (rawUrl ?? '').trim();
+  if (!trimmed) {
+    return fallbackAddress?.trim()
+      ? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(fallbackAddress.trim())}`
+      : MCC_DIRECT_MAPS_URL;
+  }
+  // Upgrade legacy Android-only goo.gl shortlink for MCC Athinilam to permanent web Maps URL
+  if (trimmed.includes('FaMaADbnh8YoFKSp6')) {
+    return MCC_DIRECT_MAPS_URL;
+  }
+  if (/^https?:\/\//i.test(trimmed)) {
+    try {
+      const parsed = new URL(trimmed);
+      parsed.searchParams.delete('g_st');
+      return parsed.toString();
+    } catch {
+      return trimmed;
+    }
+  }
+  return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(trimmed)}`;
+}
+
+export function isAuthorizedAdminEmail(email?: string | null): boolean {
+  if (!email) return false;
+  return ADMIN_EMAILS.includes(email.trim().toLowerCase());
+}
+
+export async function hashPasscode(passcode: string): Promise<string> {
+  const normalized = passcode.trim();
+  const encoded = new TextEncoder().encode(normalized);
+  const digest = await globalThis.crypto.subtle.digest('SHA-256', encoded);
+  return Array.from(new Uint8Array(digest))
+    .map((b) => b.toString(16).padStart(2, '0'))
+    .join('');
+}
+
+export async function verifyMemberPasscode(
+  input: string,
+  expectedHash: string = DEFAULT_MEMBER_PASSCODE_HASH
+): Promise<boolean> {
+  const trimmed = input.trim();
+  if (!trimmed) return false;
+  const target =
+    expectedHash && expectedHash.length === 64
+      ? expectedHash.toLowerCase()
+      : DEFAULT_MEMBER_PASSCODE_HASH;
+  const candidate = await hashPasscode(trimmed);
+  return candidate === target;
+}
+
+export interface ValidationResult {
+  valid: boolean;
+  errors: Record<string, string>;
+}
+
+export function isValidEmail(email: string): boolean {
+  const trimmed = email.trim();
+  if (!trimmed) return false;
+  return /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(trimmed);
+}
+
+export function validateVisitForm(data: VisitFormData): ValidationResult {
+  const errors: Record<string, string> = {};
+
+  if (!data.name.trim()) {
+    errors.name = 'Please enter your full name.';
+  }
+  if (!isValidEmail(data.email)) {
+    errors.email = 'Please enter a valid email address.';
+  }
+  if (!data.serviceId.trim()) {
+    errors.serviceId = 'Please select a service time.';
+  }
+  if (!data.visitDate.trim()) {
+    errors.visitDate = 'Please choose an upcoming Sunday date.';
+  }
+
+  return {
+    valid: Object.keys(errors).length === 0,
+    errors,
+  };
+}
+
+export function validatePrayerRequest(data: PrayerRequestData): ValidationResult {
+  const errors: Record<string, string> = {};
+
+  if (!data.name.trim()) {
+    errors.name = 'Please share your name (or "Anonymous").';
+  }
+  if (data.email.trim() && !isValidEmail(data.email)) {
+    errors.email = 'Please enter a valid email address or leave blank.';
+  }
+  if (data.requestText.trim().length < 8) {
+    errors.requestText = 'Please share a brief note (at least 8 characters).';
+  }
+
+  return {
+    valid: Object.keys(errors).length === 0,
+    errors,
+  };
+}
+
+export function validateChurchProfilePatch(
+  patch: Pick<ChurchConfig, 'churchName' | 'email' | 'address' | 'phone'>
+): ValidationResult {
+  const errors: Record<string, string> = {};
+
+  if (!patch.churchName.trim()) {
+    errors.churchName = 'Church name is required.';
+  }
+  if (!isValidEmail(patch.email)) {
+    errors.email = 'A valid church email address is required.';
+  }
+  if (!patch.address.trim()) {
+    errors.address = 'Church street address is required.';
+  }
+  if (!patch.phone.trim()) {
+    errors.phone = 'Church phone number is required.';
+  }
+
+  return {
+    valid: Object.keys(errors).length === 0,
+    errors,
+  };
+}
+
+export function deriveInitials(churchName: string): string {
+  const words = churchName
+    .replace(/['’]/g, '')
+    .split(/\s+/)
+    .filter((w) => w.length > 0 && !['of', 'the', 'and', 'church'].includes(w.toLowerCase()));
+
+  if (words.length === 0) return 'MCC';
+  if (words.length === 1) return words[0].slice(0, 2).toUpperCase();
+  return `${words[0][0]}${words[1][0]}`.toUpperCase();
+}
+
+export function mergeChurchConfig(raw: unknown): ChurchConfig {
+  if (!raw || typeof raw !== 'object') {
+    return DEFAULT_CHURCH_CONFIG;
+  }
+  const obj = raw as Partial<ChurchConfig>;
+  const resolvedAddress =
+    typeof obj.address === 'string' && obj.address.trim()
+      ? obj.address
+      : DEFAULT_CHURCH_CONFIG.address;
+  return {
+    ...DEFAULT_CHURCH_CONFIG,
+    ...obj,
+    mapsQuery: resolveChurchMapsUrl(
+      typeof obj.mapsQuery === 'string' ? obj.mapsQuery : undefined,
+      resolvedAddress
+    ),
+    services:
+      Array.isArray(obj.services) && obj.services.length > 0
+        ? obj.services
+        : DEFAULT_CHURCH_CONFIG.services,
+    events: Array.isArray(obj.events) ? obj.events : DEFAULT_CHURCH_CONFIG.events,
+    resources:
+      Array.isArray(obj.resources) && obj.resources.length > 0
+        ? obj.resources
+        : DEFAULT_CHURCH_CONFIG.resources,
+    groups:
+      Array.isArray(obj.groups) && obj.groups.length > 0
+        ? obj.groups
+        : DEFAULT_CHURCH_CONFIG.groups,
+    clergy:
+      Array.isArray(obj.clergy) && obj.clergy.length > 0
+        ? obj.clergy
+        : DEFAULT_CHURCH_CONFIG.clergy,
+    families:
+      Array.isArray(obj.families) && obj.families.length > 0
+        ? obj.families
+        : DEFAULT_CHURCH_CONFIG.families,
+  };
+}
+
+export function filterAndSortEvents(
+  events: ChurchEvent[],
+  category: string
+): ChurchEvent[] {
+  const filtered =
+    category === 'All'
+      ? events
+      : events.filter((evt) => evt.category === category);
+
+  return [...filtered].sort((a, b) => a.date.localeCompare(b.date));
+}
+
+export function filterGroups(
+  groups: MinistryGroup[],
+  category: string
+): MinistryGroup[] {
+  if (category === 'All') return groups;
+  return groups.filter((group) => group.category === category);
+}
+
+export function filterFamilies(
+  families: FamilyMember[],
+  query: string,
+  roleFilter: 'All' | 'Pastor',
+  includePhones: boolean = true
+): FamilyMember[] {
+  const q = query.trim().toLowerCase();
+  return families.filter((family) => {
+    if (roleFilter === 'Pastor' && family.role !== 'Pastor') {
+      return false;
+    }
+    if (!q) return true;
+    const idMatch = String(family.id) === q;
+    const mlMatch = family.nameMalayalam.toLowerCase().includes(q);
+    const enMatch = family.nameEnglish.toLowerCase().includes(q);
+    const phoneMatch = includePhones && family.phones.some((p) => p.includes(q));
+    return idMatch || mlMatch || enMatch || phoneMatch;
+  });
+}
+
+export function clampString(value: string | undefined, max: number): string {
+  return (value ?? '').trim().slice(0, max);
+}
+
+export function clampChurchSettingsPayload(
+  config: ChurchConfig,
+  updatedBy: string
+) {
+  return {
+    churchName: clampString(config.churchName, 160),
+    shortName: clampString(config.shortName, 60),
+    malayalamName: clampString(config.malayalamName, 180),
+    motto: clampString(config.motto, 180),
+    denomination: clampString(config.denomination, 120),
+    foundedYear: clampString(config.foundedYear, 16),
+    phone: clampString(config.phone, 40),
+    secondaryPhone: clampString(config.secondaryPhone, 40),
+    email: clampString(config.email, 160),
+    address: clampString(config.address, 240),
+    mapsQuery: clampString(
+      resolveChurchMapsUrl(config.mapsQuery, config.address),
+      320
+    ),
+    livestreamSchedule: clampString(config.livestreamSchedule, 160),
+    givingNote: clampString(config.givingNote, 600),
+    heroTitlePrefix: clampString(config.heroTitlePrefix, 120),
+    heroTitleItalic: clampString(config.heroTitleItalic, 80),
+    heroSubtitle: clampString(config.heroSubtitle, 500),
+    welcomeHeading: clampString(config.welcomeHeading, 160),
+    welcomeBody: clampString(config.welcomeBody, 1000),
+    connectBody: clampString(config.connectBody, 1000),
+    directoryPrivacyEnabled: config.directoryPrivacyEnabled !== false,
+    directoryPasscodeHash:
+      config.directoryPasscodeHash && config.directoryPasscodeHash.length === 64
+        ? config.directoryPasscodeHash
+        : DEFAULT_MEMBER_PASSCODE_HASH,
+    services: config.services.slice(0, 20),
+    events: config.events.slice(0, 30),
+    groups: config.groups.slice(0, 20),
+    resources: config.resources.slice(0, 20),
+    clergy: config.clergy.slice(0, 10),
+    updatedBy: clampString(updatedBy, 128),
+  };
+}
+
+export function formatDisplayDate(isoDate: string): {
+  monthShort: string;
+  dayNum: string;
+  fullFormatted: string;
+} {
+  const parts = isoDate.split('-').map(Number);
+  if (parts.length !== 3 || parts.some(Number.isNaN)) {
+    return { monthShort: 'TBA', dayNum: '--', fullFormatted: isoDate };
+  }
+  const [year, month, day] = parts;
+  const dt = new Date(Date.UTC(year, month - 1, day));
+  const monthShort = dt.toLocaleString('en-US', {
+    month: 'short',
+    timeZone: 'UTC',
+  });
+  const fullFormatted = dt.toLocaleString('en-US', {
+    weekday: 'long',
+    month: 'long',
+    day: 'numeric',
+    year: 'numeric',
+    timeZone: 'UTC',
+  });
+  return {
+    monthShort: monthShort.toUpperCase(),
+    dayNum: String(day).padStart(2, '0'),
+    fullFormatted,
+  };
+}

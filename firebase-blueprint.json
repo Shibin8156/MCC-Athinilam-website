@@ -1,0 +1,118 @@
+{
+  "entities": {
+    "ChurchSettings": {
+      "title": "ChurchSettings",
+      "description": "Public church configuration and directory privacy metadata synced by church leadership.",
+      "type": "object",
+      "properties": {
+        "churchName": { "type": "string", "minLength": 2, "maxLength": 160 },
+        "shortName": { "type": "string", "minLength": 2, "maxLength": 60 },
+        "malayalamName": { "type": "string", "minLength": 2, "maxLength": 180 },
+        "motto": { "type": "string", "maxLength": 180 },
+        "denomination": { "type": "string", "maxLength": 120 },
+        "foundedYear": { "type": "string", "maxLength": 16 },
+        "phone": { "type": "string", "minLength": 5, "maxLength": 40 },
+        "secondaryPhone": { "type": "string", "maxLength": 40 },
+        "email": { "type": "string", "format": "email", "maxLength": 160 },
+        "address": { "type": "string", "minLength": 3, "maxLength": 240 },
+        "mapsQuery": { "type": "string", "maxLength": 320 },
+        "livestreamSchedule": { "type": "string", "maxLength": 160 },
+        "givingNote": { "type": "string", "maxLength": 600 },
+        "heroTitlePrefix": { "type": "string", "maxLength": 120 },
+        "heroTitleItalic": { "type": "string", "maxLength": 80 },
+        "heroSubtitle": { "type": "string", "maxLength": 500 },
+        "welcomeHeading": { "type": "string", "maxLength": 160 },
+        "welcomeBody": { "type": "string", "maxLength": 1000 },
+        "connectBody": { "type": "string", "maxLength": 1000 },
+        "directoryPrivacyEnabled": { "type": "boolean" },
+        "directoryPasscodeHash": { "type": "string", "minLength": 64, "maxLength": 64 },
+        "services": { "type": "array" },
+        "events": { "type": "array" },
+        "groups": { "type": "array" },
+        "resources": { "type": "array" },
+        "clergy": { "type": "array" },
+        "updatedBy": { "type": "string", "maxLength": 128 },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["churchName", "email", "phone", "address", "directoryPrivacyEnabled", "directoryPasscodeHash", "updatedAt"]
+    },
+    "AdminUser": {
+      "title": "AdminUser",
+      "description": "Authorized church leader permitted to read form submissions and update public church configuration.",
+      "type": "object",
+      "properties": {
+        "email": { "type": "string", "format": "email", "maxLength": 160 },
+        "name": { "type": "string", "maxLength": 120 },
+        "role": { "type": "string", "enum": ["Pastor", "Admin"] },
+        "addedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["email", "role", "addedAt"]
+    },
+    "VisitRequest": {
+      "title": "VisitRequest",
+      "description": "Visitor plan-a-visit submission sent by a guest.",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "email": { "type": "string", "format": "email", "minLength": 5, "maxLength": 160 },
+        "phone": { "type": "string", "maxLength": 40 },
+        "serviceId": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "serviceTitle": { "type": "string", "maxLength": 140 },
+        "visitDate": { "type": "string", "minLength": 4, "maxLength": 32 },
+        "guests": { "type": "string", "minLength": 1, "maxLength": 16 },
+        "childcareNeeded": { "type": "boolean" },
+        "notes": { "type": "string", "maxLength": 1200 },
+        "status": { "type": "string", "enum": ["new", "reviewed"] },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["name", "email", "serviceId", "visitDate", "guests", "childcareNeeded", "status", "createdAt"]
+    },
+    "PrayerRequest": {
+      "title": "PrayerRequest",
+      "description": "Prayer request submitted by a church member or visitor.",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "email": { "type": "string", "maxLength": 160 },
+        "isConfidential": { "type": "boolean" },
+        "requestText": { "type": "string", "minLength": 8, "maxLength": 2000 },
+        "status": { "type": "string", "enum": ["new", "reviewed"] },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["name", "isConfidential", "requestText", "status", "createdAt"]
+    },
+    "NewsletterSubscriber": {
+      "title": "NewsletterSubscriber",
+      "description": "Stay Connected email subscription record.",
+      "type": "object",
+      "properties": {
+        "email": { "type": "string", "format": "email", "minLength": 5, "maxLength": 160 },
+        "status": { "type": "string", "enum": ["active", "archived"] },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["email", "status", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/churchSettings/{settingId}": {
+      "schema": { "$ref": "#/entities/ChurchSettings" },
+      "description": "Public church schedule, contact info, and directory privacy passcode hash stored under doc 'public'."
+    },
+    "/admins/{uid}": {
+      "schema": { "$ref": "#/entities/AdminUser" },
+      "description": "Authorized church leaders with access to form submissions and settings."
+    },
+    "/visitRequests/{requestId}": {
+      "schema": { "$ref": "#/entities/VisitRequest" },
+      "description": "Private collection of Plan a Visit form submissions (public create, admin read/manage)."
+    },
+    "/prayerRequests/{requestId}": {
+      "schema": { "$ref": "#/entities/PrayerRequest" },
+      "description": "Private collection of Prayer Request form submissions (public create, admin read/manage)."
+    },
+    "/newsletterSubscribers/{subscriberId}": {
+      "schema": { "$ref": "#/entities/NewsletterSubscriber" },
+      "description": "Private collection of Stay Connected newsletter subscribers (public create, admin read/manage)."
+    }
+  }
+}

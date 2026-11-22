@@ -1,0 +1,221 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // 1. Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // 2. Reusable hardened helpers
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isAdmin() {
+      return isVerifiedUser() && (
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid)) ||
+        request.auth.token.email == 'shibinkuriakose22@gmail.com' ||
+        request.auth.token.email == 'mccathinilam1987@gmail.com' ||
+        request.auth.token.email == 'Mccathinilam1987@gmail.com'
+      );
+    }
+
+    function isBoundedMapList(listVal, maxItems) {
+      return listVal is list && listVal.size() <= maxItems && (listVal.size() == 0 || listVal[0] is map);
+    }
+
+    // 3. Entity validators
+    function isValidChurchSettings(data) {
+      return data.keys().hasAll([
+          'churchName', 'email', 'phone', 'address',
+          'directoryPrivacyEnabled', 'directoryPasscodeHash', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'churchName', 'shortName', 'malayalamName', 'motto', 'denomination',
+          'foundedYear', 'phone', 'secondaryPhone', 'email', 'address',
+          'mapsQuery', 'livestreamSchedule', 'givingNote', 'heroTitlePrefix',
+          'heroTitleItalic', 'heroSubtitle', 'welcomeHeading', 'welcomeBody',
+          'connectBody', 'directoryPrivacyEnabled', 'directoryPasscodeHash',
+          'services', 'events', 'groups', 'resources', 'clergy',
+          'updatedBy', 'updatedAt'
+        ])
+        && data.churchName is string && data.churchName.size() >= 2 && data.churchName.size() <= 160
+        && data.email is string && data.email.size() >= 5 && data.email.size() <= 160
+        && data.phone is string && data.phone.size() >= 5 && data.phone.size() <= 40
+        && data.address is string && data.address.size() >= 3 && data.address.size() <= 240
+        && data.directoryPrivacyEnabled is bool
+        && data.directoryPasscodeHash is string && data.directoryPasscodeHash.size() == 64
+        && (!('shortName' in data) || (data.shortName is string && data.shortName.size() <= 60))
+        && (!('malayalamName' in data) || (data.malayalamName is string && data.malayalamName.size() <= 180))
+        && (!('motto' in data) || (data.motto is string && data.motto.size() <= 180))
+        && (!('denomination' in data) || (data.denomination is string && data.denomination.size() <= 120))
+        && (!('foundedYear' in data) || (data.foundedYear is string && data.foundedYear.size() <= 16))
+        && (!('secondaryPhone' in data) || (data.secondaryPhone is string && data.secondaryPhone.size() <= 40))
+        && (!('mapsQuery' in data) || (data.mapsQuery is string && data.mapsQuery.size() <= 320))
+        && (!('livestreamSchedule' in data) || (data.livestreamSchedule is string && data.livestreamSchedule.size() <= 160))
+        && (!('givingNote' in data) || (data.givingNote is string && data.givingNote.size() <= 600))
+        && (!('heroTitlePrefix' in data) || (data.heroTitlePrefix is string && data.heroTitlePrefix.size() <= 120))
+        && (!('heroTitleItalic' in data) || (data.heroTitleItalic is string && data.heroTitleItalic.size() <= 80))
+        && (!('heroSubtitle' in data) || (data.heroSubtitle is string && data.heroSubtitle.size() <= 500))
+        && (!('welcomeHeading' in data) || (data.welcomeHeading is string && data.welcomeHeading.size() <= 160))
+        && (!('welcomeBody' in data) || (data.welcomeBody is string && data.welcomeBody.size() <= 1000))
+        && (!('connectBody' in data) || (data.connectBody is string && data.connectBody.size() <= 1000))
+        && (!('services' in data) || isBoundedMapList(data.services, 20))
+        && (!('events' in data) || isBoundedMapList(data.events, 30))
+        && (!('groups' in data) || isBoundedMapList(data.groups, 20))
+        && (!('resources' in data) || isBoundedMapList(data.resources, 20))
+        && (!('clergy' in data) || isBoundedMapList(data.clergy, 10))
+        && (!('updatedBy' in data) || (data.updatedBy is string && data.updatedBy.size() <= 128))
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidAdminUser(data) {
+      return data.keys().hasAll(['email', 'role', 'addedAt'])
+        && data.keys().hasOnly(['email', 'name', 'role', 'addedAt'])
+        && data.email is string && data.email.size() >= 5 && data.email.size() <= 160
+        && data.role is string && (data.role == 'Pastor' || data.role == 'Admin')
+        && (!('name' in data) || (data.name is string && data.name.size() <= 120))
+        && data.addedAt is timestamp;
+    }
+
+    function isValidVisitRequest(data) {
+      return data.keys().hasAll([
+          'name', 'email', 'serviceId', 'visitDate',
+          'guests', 'childcareNeeded', 'status', 'createdAt'
+        ])
+        && data.keys().hasOnly([
+          'name', 'email', 'phone', 'serviceId', 'serviceTitle',
+          'visitDate', 'guests', 'childcareNeeded', 'notes', 'status', 'createdAt'
+        ])
+        && data.name is string && data.name.size() >= 1 && data.name.size() <= 120
+        && data.email is string && data.email.size() >= 5 && data.email.size() <= 160
+        && (!('phone' in data) || (data.phone is string && data.phone.size() <= 40))
+        && data.serviceId is string && data.serviceId.size() >= 1 && data.serviceId.size() <= 80
+        && (!('serviceTitle' in data) || (data.serviceTitle is string && data.serviceTitle.size() <= 140))
+        && data.visitDate is string && data.visitDate.size() >= 4 && data.visitDate.size() <= 32
+        && data.guests is string && data.guests.size() >= 1 && data.guests.size() <= 16
+        && data.childcareNeeded is bool
+        && (!('notes' in data) || (data.notes is string && data.notes.size() <= 1200))
+        && data.status is string && (data.status == 'new' || data.status == 'reviewed')
+        && data.createdAt is timestamp;
+    }
+
+    function isValidPrayerRequest(data) {
+      return data.keys().hasAll([
+          'name', 'isConfidential', 'requestText', 'status', 'createdAt'
+        ])
+        && data.keys().hasOnly([
+          'name', 'email', 'isConfidential', 'requestText', 'status', 'createdAt'
+        ])
+        && data.name is string && data.name.size() >= 1 && data.name.size() <= 120
+        && (!('email' in data) || (data.email is string && data.email.size() <= 160))
+        && data.isConfidential is bool
+        && data.requestText is string && data.requestText.size() >= 8 && data.requestText.size() <= 2000
+        && data.status is string && (data.status == 'new' || data.status == 'reviewed')
+        && data.createdAt is timestamp;
+    }
+
+    function isValidSubscriber(data) {
+      return data.keys().hasAll(['email', 'status', 'createdAt'])
+        && data.keys().hasOnly(['email', 'status', 'createdAt'])
+        && data.email is string && data.email.size() >= 5 && data.email.size() <= 160
+        && data.status is string && (data.status == 'active' || data.status == 'archived')
+        && data.createdAt is timestamp;
+    }
+
+    // 4. Connection health probe (read-only single doc)
+    match /test/{docId} {
+      allow get: if docId == 'connection';
+      allow list, write: if false;
+    }
+
+    // 5. Public Church Settings (public get, admin write)
+    match /churchSettings/{settingId} {
+      allow get: if isValidId(settingId) && settingId == 'public';
+      allow list: if false;
+      allow create: if isValidId(settingId) && settingId == 'public'
+        && isAdmin()
+        && isValidChurchSettings(incoming())
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(settingId) && settingId == 'public'
+        && isAdmin()
+        && isValidChurchSettings(incoming())
+        && incoming().updatedAt == request.time;
+      allow delete: if false;
+    }
+
+    // 6. Admins directory
+    match /admins/{uid} {
+      allow get: if isValidId(uid) && isVerifiedUser() && (request.auth.uid == uid || isAdmin());
+      allow list: if isAdmin();
+      allow create: if isValidId(uid) && isAdmin()
+        && isValidAdminUser(incoming())
+        && incoming().addedAt == request.time;
+      allow update: if isValidId(uid) && isAdmin()
+        && isValidAdminUser(incoming())
+        && incoming().addedAt == existing().addedAt;
+      allow delete: if isValidId(uid) && isAdmin() && request.auth.uid != uid;
+    }
+
+    // 7. Plan a Visit Submissions (PII isolated to Admins)
+    match /visitRequests/{requestId} {
+      allow get: if isValidId(requestId) && isAdmin();
+      allow list: if isAdmin();
+      allow create: if isValidId(requestId)
+        && isValidVisitRequest(incoming())
+        && incoming().status == 'new'
+        && incoming().createdAt == request.time;
+      allow update: if isValidId(requestId) && isAdmin()
+        && isValidVisitRequest(incoming())
+        && incoming().createdAt == existing().createdAt
+        && incoming().diff(existing()).affectedKeys().hasOnly(['status']);
+      allow delete: if isValidId(requestId) && isAdmin();
+    }
+
+    // 8. Prayer Requests (PII & intentions isolated to Admins)
+    match /prayerRequests/{requestId} {
+      allow get: if isValidId(requestId) && isAdmin();
+      allow list: if isAdmin();
+      allow create: if isValidId(requestId)
+        && isValidPrayerRequest(incoming())
+        && incoming().status == 'new'
+        && incoming().createdAt == request.time;
+      allow update: if isValidId(requestId) && isAdmin()
+        && isValidPrayerRequest(incoming())
+        && incoming().createdAt == existing().createdAt
+        && incoming().diff(existing()).affectedKeys().hasOnly(['status']);
+      allow delete: if isValidId(requestId) && isAdmin();
+    }
+
+    // 9. Stay Connected Newsletter Subscribers (PII isolated to Admins)
+    match /newsletterSubscribers/{subscriberId} {
+      allow get: if isValidId(subscriberId) && isAdmin();
+      allow list: if isAdmin();
+      allow create: if isValidId(subscriberId)
+        && isValidSubscriber(incoming())
+        && incoming().status == 'active'
+        && incoming().createdAt == request.time;
+      allow update: if isValidId(subscriberId) && isAdmin()
+        && isValidSubscriber(incoming())
+        && incoming().createdAt == existing().createdAt
+        && incoming().diff(existing()).affectedKeys().hasOnly(['status']);
+      allow delete: if isValidId(subscriberId) && isAdmin();
+    }
+  }
+}

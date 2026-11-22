@@ -1,0 +1,258 @@
+import { useState, useEffect } from 'react';
+import { onAuthStateChanged, type User } from 'firebase/auth';
+import { ChurchConfig } from './types/church';
+import { DEFAULT_CHURCH_CONFIG } from './data/defaultChurch';
+import {
+  isAuthorizedAdminEmail,
+  mergeChurchConfig,
+  RSVP_STORAGE_KEY,
+  STORAGE_KEY,
+} from './utils/churchLogic';
+import { auth } from './firebase';
+import {
+  savePublicChurchSettings,
+  subscribePublicChurchSettings,
+} from './services/churchService';
+import { Navbar } from './components/Navbar';
+import { HeroSection } from './components/HeroSection';
+import { WelcomeSection } from './components/WelcomeSection';
+import { ServiceTimesSection } from './components/ServiceTimesSection';
+import { GroupsSection } from './components/GroupsSection';
+import { PastorSection } from './components/PastorSection';
+import { DirectorySection } from './components/DirectorySection';
+import { EventsSection } from './components/EventsSection';
+import { ResourcesSection } from './components/ResourcesSection';
+import { NewsletterFooter } from './components/NewsletterFooter';
+import { VisitModal, VisitModalTab } from './components/VisitModal';
+import { InfoModalMode, MediaModal } from './components/MediaModal';
+import { CustomizeDrawer } from './components/CustomizeDrawer';
+
+export default function App() {
+  const [church, setChurch] = useState<ChurchConfig>(() => {
+    try {
+      const saved = localStorage.getItem(STORAGE_KEY);
+      if (saved) {
+        return mergeChurchConfig(JSON.parse(saved));
+      }
+    } catch {
+      // Fallback to default config if localStorage is unavailable or corrupt
+    }
+    return DEFAULT_CHURCH_CONFIG;
+  });
+
+  const [currentUser, setCurrentUser] = useState<User | null>(null);
+  const [rsvpedEventIds, setRsvpedEventIds] = useState<string[]>(() => {
+    try {
+      const saved = localStorage.getItem(RSVP_STORAGE_KEY);
+      if (saved) {
+        const parsed = JSON.parse(saved);
+        return Array.isArray(parsed) ? parsed : [];
+      }
+    } catch {
+      // Ignore storage read failure
+    }
+    return [];
+  });
+
+  // Modal & Drawer States
+  const [visitModalOpen, setVisitModalOpen] = useState(false);
+  const [visitModalTab, setVisitModalTab] = useState<VisitModalTab>('visit');
+  const [preselectedServiceId, setPreselectedServiceId] = useState<string | undefined>();
+  const [visitInitialNote, setVisitInitialNote] = useState<string | undefined>();
+
+  const [infoModalMode, setInfoModalMode] = useState<InfoModalMode>(null);
+  const [customizeOpen, setCustomizeOpen] = useState(false);
+
+  // Listen to Firebase Auth and Cloud Firestore Public Church Settings
+  useEffect(() => {
+    const unsubAuth = onAuthStateChanged(auth, (user) => {
+      setCurrentUser(user);
+    });
+    const unsubSettings = subscribePublicChurchSettings((remoteConfig) => {
+      setChurch(remoteConfig);
+    });
+    return () => {
+      unsubAuth();
+      unsubSettings();
+    };
+  }, []);
+
+  // Sync page title dynamically with church name
+  useEffect(() => {
+    document.title = `${church.shortName || church.churchName} | ${church.churchName} (Est. ${church.foundedYear})`;
+  }, [church.churchName, church.shortName, church.foundedYear]);
+
+  const isAdminSignedIn =
+    Boolean(currentUser?.emailVerified) && isAuthorizedAdminEmail(currentUser?.email);
+
+  const handleSaveChurch = async (
+    updated: ChurchConfig
+  ): Promise<{ publishedGlobally: boolean }> => {
+    setChurch(updated);
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(updated));
+    } catch {
+      // Ignore storage write failure
+    }
+
+    if (isAdminSignedIn && currentUser?.email) {
+      await savePublicChurchSettings(updated, currentUser.email);
+      return { publishedGlobally: true };
+    }
+    return { publishedGlobally: false };
+  };
+
+  const handleResetChurch = () => {
+    setChurch(DEFAULT_CHURCH_CONFIG);
+    try {
+      localStorage.removeItem(STORAGE_KEY);
+    } catch {
+      // Ignore storage remove failure
+    }
+  };
+
+  const handleToggleRsvp = (eventId: string) => {
+    setRsvpedEventIds((prev) => {
+      const next = prev.includes(eventId)
+        ? prev.filter((id) => id !== eventId)
+        : [...prev, eventId];
+      try {
+        localStorage.setItem(RSVP_STORAGE_KEY, JSON.stringify(next));
+      } catch {
+        // Ignore storage write failure
+      }
+      return next;
+    });
+  };
+
+  const openVisitModal = (
+    tab: VisitModalTab = 'visit',
+    serviceId?: string,
+    note?: string
+  ) => {
+    setVisitModalTab(tab);
+    setPreselectedServiceId(serviceId);
+    setVisitInitialNote(note);
+    setVisitModalOpen(true);
+  };
+
+  const pastorPhones = [
+    church.phone,
+    ...(church.secondaryPhone ? [church.secondaryPhone] : []),
+  ];
+
+  return (
+    <div className="min-h-screen flex flex-col bg-white text-[#231F1D]">
+      <Navbar
+        churchName={church.churchName}
+        shortName={church.shortName}
+        logoUrl={church.logoUrl}
+        initials={church.shortInitials}
+        foundedYear={church.foundedYear}
+        onPlanVisit={() => openVisitModal('visit')}
+      />
+
+      <main className="flex-1">
+        <HeroSection
+          church={church}
+          onPlanVisit={() => openVisitModal('visit')}
+          onWatchOnline={() => setInfoModalMode({ kind: 'livestream' })}
+          onOpenLocation={() => setInfoModalMode({ kind: 'location' })}
+        />
+
+        <WelcomeSection
+          church={church}
+          onAboutUs={() => setInfoModalMode({ kind: 'about' })}
+          onConnectUs={() => setInfoModalMode({ kind: 'clergy' })}
+        />
+
+        <ServiceTimesSection
+          services={church.services}
+          onPlanVisitForService={(serviceId) => openVisitModal('visit', serviceId)}
+        />
+
+        <GroupsSection
+          groups={church.groups}
+          onRequestPrayer={() => openVisitModal('prayer')}
+          onJoinGroup={(groupName) =>
+            openVisitModal(
+              'visit',
+              undefined,
+              `Interested in joining: ${groupName}`
+            )
+          }
+        />
+
+        {church.clergy[0] && (
+          <PastorSection
+            pastor={church.clergy[0]}
+            churchName={church.churchName}
+            foundedYear={church.foundedYear}
+            phones={pastorPhones}
+            onPlanVisit={() => openVisitModal('visit')}
+            onRequestPrayer={() => openVisitModal('prayer')}
+          />
+        )}
+
+        <EventsSection
+          events={church.events}
+          rsvpedEventIds={rsvpedEventIds}
+          onToggleRsvp={handleToggleRsvp}
+          onAddEventClick={() => setCustomizeOpen(true)}
+        />
+
+        <ResourcesSection
+          resources={church.resources}
+          onSelectResource={(resource) =>
+            setInfoModalMode({ kind: 'resource', resource })
+          }
+          onOpenWatchLive={() => setInfoModalMode({ kind: 'livestream' })}
+        />
+
+        <DirectorySection
+          churchName={church.churchName}
+          malayalamName={church.malayalamName}
+          pastorName={church.clergy[0]?.name || 'Pr. Jose CM'}
+          pastorPhones={pastorPhones}
+          families={church.families}
+          privacyEnabled={church.directoryPrivacyEnabled !== false}
+          passcodeHash={church.directoryPasscodeHash}
+          isAdminSignedIn={isAdminSignedIn}
+        />
+      </main>
+
+      <NewsletterFooter
+        church={church}
+        onOpenCustomize={() => setCustomizeOpen(true)}
+        onOpenGiving={() => openVisitModal('giving')}
+        onOpenVisit={() => openVisitModal('visit')}
+        onOpenLocation={() => setInfoModalMode({ kind: 'location' })}
+      />
+
+      <VisitModal
+        isOpen={visitModalOpen}
+        initialTab={visitModalTab}
+        preselectedServiceId={preselectedServiceId}
+        initialNote={visitInitialNote}
+        church={church}
+        onClose={() => setVisitModalOpen(false)}
+      />
+
+      <MediaModal
+        mode={infoModalMode}
+        church={church}
+        onClose={() => setInfoModalMode(null)}
+        onPlanVisit={() => openVisitModal('visit')}
+      />
+
+      <CustomizeDrawer
+        isOpen={customizeOpen}
+        church={church}
+        currentUser={currentUser}
+        onSave={handleSaveChurch}
+        onReset={handleResetChurch}
+        onClose={() => setCustomizeOpen(false)}
+      />
+    </div>
+  );
+}

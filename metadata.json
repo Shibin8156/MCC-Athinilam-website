@@ -1,0 +1,8 @@
+{
+  "name": "St. Jude's Parish — Church Website",
+  "description": "A liturgical parish church website with customizable church identity, service times, upcoming events, sermon resources, and visitor planning.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}

@@ -1,0 +1,242 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {
+  clampChurchSettingsPayload,
+  DEFAULT_MEMBER_PASSCODE,
+  DEFAULT_MEMBER_PASSCODE_HASH,
+  deriveInitials,
+  filterAndSortEvents,
+  filterFamilies,
+  filterGroups,
+  formatDisplayDate,
+  hashPasscode,
+  isAuthorizedAdminEmail,
+  isValidEmail,
+  mergeChurchConfig,
+  validateChurchProfilePatch,
+  validatePrayerRequest,
+  validateVisitForm,
+  verifyMemberPasscode,
+} from './churchLogic';
+import { DEFAULT_CHURCH_CONFIG } from '../data/defaultChurch';
+
+test('isValidEmail validates standard email addresses and rejects malformed ones', () => {
+  assert.equal(isValidEmail('member@mccathinilam.org'), true);
+  assert.equal(isValidEmail('  pastor.name+news@church.co.uk  '), true);
+  assert.equal(isValidEmail(''), false);
+  assert.equal(isValidEmail('not-an-email'), false);
+  assert.equal(isValidEmail('user@domain'), false);
+});
+
+test('validateVisitForm rejects missing fields and accepts complete valid data', () => {
+  const invalid = validateVisitForm({
+    name: '',
+    email: 'bad',
+    serviceId: '',
+    visitDate: '',
+    guests: '2',
+    childcareNeeded: false,
+    notes: '',
+    phone: '',
+  });
+  assert.equal(invalid.valid, false);
+  assert.ok(invalid.errors.name);
+  assert.ok(invalid.errors.email);
+  assert.ok(invalid.errors.serviceId);
+  assert.ok(invalid.errors.visitDate);
+
+  const valid = validateVisitForm({
+    name: 'Clara Dawson',
+    email: 'clara@example.com',
+    serviceId: 'svc-sunday-worship',
+    visitDate: '2026-11-22',
+    guests: '2',
+    childcareNeeded: true,
+    notes: 'Looking forward to Sunday Worship.',
+    phone: '9446891508',
+  });
+  assert.equal(valid.valid, true);
+  assert.deepEqual(valid.errors, {});
+});
+
+test('validatePrayerRequest enforces minimum note length and optional email format', () => {
+  const invalid = validatePrayerRequest({
+    name: 'David',
+    email: 'invalid-email',
+    isConfidential: true,
+    requestText: 'Help',
+  });
+  assert.equal(invalid.valid, false);
+  assert.ok(invalid.errors.email);
+  assert.ok(invalid.errors.requestText);
+
+  const valid = validatePrayerRequest({
+    name: 'David',
+    email: '',
+    isConfidential: true,
+    requestText: 'Please pray for my mother recovering from surgery this week.',
+  });
+  assert.equal(valid.valid, true);
+});
+
+test('validateChurchProfilePatch requires church name, valid email, phone, and address', () => {
+  const bad = validateChurchProfilePatch({
+    churchName: '   ',
+    email: 'nope',
+    address: '',
+    phone: '',
+  });
+  assert.equal(bad.valid, false);
+  assert.equal(Object.keys(bad.errors).length, 4);
+
+  const ok = validateChurchProfilePatch({
+    churchName: 'Malankara Christian Church Athinilam',
+    email: 'Mccathinilam1987@gmail.com',
+    address: 'Athinilam, Kerala',
+    phone: '9446891508',
+  });
+  assert.equal(ok.valid, true);
+});
+
+test('deriveInitials extracts clean two-letter church crest initials', () => {
+  assert.equal(deriveInitials("St. Matthew's Church"), 'SM');
+  assert.equal(deriveInitials('Grace Community Church'), 'GC');
+  assert.equal(deriveInitials('Trinity'), 'TR');
+});
+
+test('mergeChurchConfig preserves defaults and 35 families when partial data is stored', () => {
+  const merged = mergeChurchConfig({ churchName: 'MCC Athinilam' });
+  assert.equal(merged.churchName, 'MCC Athinilam');
+  assert.equal(merged.families.length, 35);
+
+  const fallback = mergeChurchConfig(null);
+  assert.equal(fallback.churchName, DEFAULT_CHURCH_CONFIG.churchName);
+  assert.equal(fallback.families.length, 35);
+});
+
+test('filterFamilies filters by English name, Malayalam script, phone (only when unlocked), and Pastor role', () => {
+  const all = filterFamilies(DEFAULT_CHURCH_CONFIG.families, '', 'All');
+  assert.equal(all.length, 35);
+
+  const pastors = filterFamilies(DEFAULT_CHURCH_CONFIG.families, '', 'Pastor');
+  assert.equal(pastors.length, 2);
+
+  const byEnglish = filterFamilies(DEFAULT_CHURCH_CONFIG.families, 'Punnassery', 'All');
+  assert.equal(byEnglish.length, 5);
+
+  const byMalayalam = filterFamilies(DEFAULT_CHURCH_CONFIG.families, 'കാക്കനാട്ട്', 'All');
+  assert.equal(byMalayalam.length, 2);
+
+  const byPhoneUnlocked = filterFamilies(DEFAULT_CHURCH_CONFIG.families, '9495646852', 'All', true);
+  assert.equal(byPhoneUnlocked.length, 1);
+  assert.equal(byPhoneUnlocked[0].id, 35);
+
+  const byPhoneLocked = filterFamilies(DEFAULT_CHURCH_CONFIG.families, '9495646852', 'All', false);
+  assert.equal(byPhoneLocked.length, 0);
+});
+
+test('filterAndSortEvents filters by category and sorts chronologically', () => {
+  const all = filterAndSortEvents(DEFAULT_CHURCH_CONFIG.events, 'All');
+  assert.equal(all.length, DEFAULT_CHURCH_CONFIG.events.length);
+  assert.ok(all[0].date <= all[1].date);
+
+  const studyOnly = filterAndSortEvents(DEFAULT_CHURCH_CONFIG.events, 'Study');
+  assert.equal(studyOnly.length, 1);
+  assert.equal(studyOnly[0].category, 'Study');
+});
+
+test('filterGroups returns all or matching ministry categories', () => {
+  assert.equal(filterGroups(DEFAULT_CHURCH_CONFIG.groups, 'All').length, 5);
+  const prayerGroups = filterGroups(
+    DEFAULT_CHURCH_CONFIG.groups,
+    'Worship & Prayer'
+  );
+  assert.equal(prayerGroups.length, 2);
+  assert.equal(prayerGroups[0].id, 'grp-ladies-prayer');
+});
+
+test('formatDisplayDate parses ISO date strings in UTC safely', () => {
+  const formatted = formatDisplayDate('2026-11-22');
+  assert.equal(formatted.monthShort, 'NOV');
+  assert.equal(formatted.dayNum, '22');
+  assert.ok(formatted.fullFormatted.includes('November 22, 2026'));
+});
+
+test('Sunday School and Youth Meeting are separate with no led-by field while Pr. Jose CM leads cottage/fasting prayer', () => {
+  const sundaySchool = DEFAULT_CHURCH_CONFIG.groups.find(
+    (g) => g.id === 'grp-sunday-school'
+  );
+  const youthMeeting = DEFAULT_CHURCH_CONFIG.groups.find(
+    (g) => g.id === 'grp-youth-meeting'
+  );
+  assert.ok(sundaySchool);
+  assert.ok(youthMeeting);
+  assert.ok(sundaySchool.schedule.includes('Every Sunday'));
+  assert.equal(sundaySchool.leader, undefined);
+  assert.equal(youthMeeting.leader, undefined);
+
+  const cottage = DEFAULT_CHURCH_CONFIG.groups.find(
+    (g) => g.id === 'grp-cottage-prayer'
+  );
+  const fasting = DEFAULT_CHURCH_CONFIG.groups.find(
+    (g) => g.id === 'grp-fasting-prayer'
+  );
+  const ladiesPrayer = DEFAULT_CHURCH_CONFIG.groups.find(
+    (g) => g.id === 'grp-ladies-prayer'
+  );
+  assert.equal(cottage?.leader, 'Pr. Jose CM');
+  assert.equal(fasting?.leader, 'Pr. Jose CM');
+  assert.equal(ladiesPrayer?.leader, 'Women’s Prayer Fellowship');
+  for (const res of DEFAULT_CHURCH_CONFIG.resources) {
+    assert.equal(res.speaker, 'Pr. Jose CM');
+  }
+  assert.equal(DEFAULT_CHURCH_CONFIG.clergy.length, 1);
+  assert.equal(DEFAULT_CHURCH_CONFIG.clergy[0].name, 'Pr. Jose CM');
+  assert.equal(DEFAULT_CHURCH_CONFIG.email, 'Mccathinilam1987@gmail.com');
+  assert.equal(DEFAULT_CHURCH_CONFIG.clergy[0].email, 'Mccathinilam1987@gmail.com');
+  assert.equal(
+    DEFAULT_CHURCH_CONFIG.mapsQuery,
+    'https://www.google.com/maps/search/?api=1&query=11.671218,76.177489'
+  );
+  assert.ok(DEFAULT_CHURCH_CONFIG.clergy[0].photoUrl);
+});
+
+test('resolveChurchMapsUrl upgrades legacy goo.gl mobile links and normalizes map URLs', async () => {
+  const { resolveChurchMapsUrl, MCC_DIRECT_MAPS_URL, mergeChurchConfig } = await import('./churchLogic');
+  assert.equal(
+    resolveChurchMapsUrl('https://goo.gl/maps/FaMaADbnh8YoFKSp6?g_st=ac'),
+    MCC_DIRECT_MAPS_URL
+  );
+  assert.equal(
+    resolveChurchMapsUrl('https://maps.google.com/?q=11.671218,76.177489&g_st=ac'),
+    'https://maps.google.com/?q=11.671218%2C76.177489'
+  );
+  assert.equal(
+    resolveChurchMapsUrl('Athinilam, Kerala'),
+    'https://www.google.com/maps/search/?api=1&query=Athinilam%2C%20Kerala'
+  );
+  const merged = mergeChurchConfig({
+    mapsQuery: 'https://goo.gl/maps/FaMaADbnh8YoFKSp6?g_st=ac',
+  });
+  assert.equal(merged.mapsQuery, MCC_DIRECT_MAPS_URL);
+});
+
+test('member passcode hashing/verification, admin allowlist, and Firestore payload clamping work accurately', async () => {
+  const computedDefault = await hashPasscode(DEFAULT_MEMBER_PASSCODE);
+  assert.equal(computedDefault, DEFAULT_MEMBER_PASSCODE_HASH);
+  assert.equal(await verifyMemberPasscode('MCC1987', DEFAULT_CHURCH_CONFIG.directoryPasscodeHash), true);
+  assert.equal(await verifyMemberPasscode('wrongpass', DEFAULT_CHURCH_CONFIG.directoryPasscodeHash), false);
+
+  const customHash = await hashPasscode('Athinilam35');
+  assert.equal(await verifyMemberPasscode('Athinilam35', customHash), true);
+  assert.equal(await verifyMemberPasscode('MCC1987', customHash), false);
+
+  assert.equal(isAuthorizedAdminEmail('Mccathinilam1987@gmail.com'), true);
+  assert.equal(isAuthorizedAdminEmail('shibinkuriakose22@gmail.com'), true);
+  assert.equal(isAuthorizedAdminEmail('visitor@example.com'), false);
+
+  const clamped = clampChurchSettingsPayload(DEFAULT_CHURCH_CONFIG, 'Mccathinilam1987@gmail.com');
+  assert.equal(clamped.directoryPrivacyEnabled, true);
+  assert.equal(clamped.directoryPasscodeHash.length, 64);
+  assert.equal('families' in clamped, false);
+});
