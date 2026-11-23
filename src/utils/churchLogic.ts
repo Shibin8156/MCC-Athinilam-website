@@ -352,3 +352,197 @@ export function formatDisplayDate(isoDate: string): {
     fullFormatted,
   };
 }
+
+const IST_OFFSET_MINUTES = 330; // Asia/Kolkata (UTC+05:30)
+
+function formatUtcCalendarStamp(utcMs: number): string {
+  const d = new Date(utcMs);
+  const yyyy = d.getUTCFullYear();
+  const mm = String(d.getUTCMonth() + 1).padStart(2, '0');
+  const dd = String(d.getUTCDate()).padStart(2, '0');
+  const hh = String(d.getUTCHours()).padStart(2, '0');
+  const min = String(d.getUTCMinutes()).padStart(2, '0');
+  const ss = String(d.getUTCSeconds()).padStart(2, '0');
+  return `${yyyy}${mm}${dd}T${hh}${min}${ss}Z`;
+}
+
+function formatCompactDate(utcMs: number): string {
+  const d = new Date(utcMs);
+  const yyyy = d.getUTCFullYear();
+  const mm = String(d.getUTCMonth() + 1).padStart(2, '0');
+  const dd = String(d.getUTCDate()).padStart(2, '0');
+  return `${yyyy}${mm}${dd}`;
+}
+
+function to24Hour(hour: number, minute: number, meridiem?: string): { hour: number; minute: number } | null {
+  if (Number.isNaN(hour) || Number.isNaN(minute) || minute < 0 || minute > 59) {
+    return null;
+  }
+  const m = meridiem?.toUpperCase();
+  if (m === 'AM' || m === 'PM') {
+    if (hour < 1 || hour > 12) return null;
+    if (m === 'AM') return { hour: hour === 12 ? 0 : hour, minute };
+    return { hour: hour === 12 ? 12 : hour + 12, minute };
+  }
+  if (hour < 0 || hour > 23) return null;
+  return { hour, minute };
+}
+
+export interface ParsedEventWindow {
+  allDay: boolean;
+  startValue: string;
+  endValue: string;
+}
+
+export function parseEventTimeWindow(
+  isoDate: string,
+  timeText?: string
+): ParsedEventWindow {
+  const dateParts = isoDate.split('-').map(Number);
+  const hasValidDate =
+    dateParts.length === 3 &&
+    dateParts.every((n) => !Number.isNaN(n)) &&
+    dateParts[0] >= 1970 &&
+    dateParts[1] >= 1 &&
+    dateParts[1] <= 12 &&
+    dateParts[2] >= 1 &&
+    dateParts[2] <= 31;
+
+  const fallbackNow = new Date();
+  const [year, month, day] = hasValidDate
+    ? dateParts
+    : [fallbackNow.getUTCFullYear(), fallbackNow.getUTCMonth() + 1, fallbackNow.getUTCDate()];
+
+  const rawTime = (timeText ?? '').replace(/\./g, '').trim();
+  const matches = Array.from(
+    rawTime.matchAll(/\b(\d{1,2})(?::(\d{2}))?\s*(AM|PM)?\b/gi)
+  ).filter((match) => match[2] !== undefined || match[3] !== undefined);
+
+  if (matches.length === 0) {
+    const startDateMs = Date.UTC(year, month - 1, day);
+    const endDateMs = Date.UTC(year, month - 1, day + 1);
+    return {
+      allDay: true,
+      startValue: formatCompactDate(startDateMs),
+      endValue: formatCompactDate(endDateMs),
+    };
+  }
+
+  const firstRawHour = Number(matches[0][1]);
+  const firstRawMin = matches[0][2] ? Number(matches[0][2]) : 0;
+  let firstMeridiem = matches[0][3]?.toUpperCase();
+
+  const secondMatch = matches[1];
+  const secondMeridiem = secondMatch?.[3]?.toUpperCase();
+  if (!firstMeridiem && secondMeridiem && firstRawHour <= 12) {
+    firstMeridiem = secondMeridiem;
+  }
+
+  const startClock = to24Hour(firstRawHour, firstRawMin, firstMeridiem);
+  if (!startClock) {
+    const startDateMs = Date.UTC(year, month - 1, day);
+    const endDateMs = Date.UTC(year, month - 1, day + 1);
+    return {
+      allDay: true,
+      startValue: formatCompactDate(startDateMs),
+      endValue: formatCompactDate(endDateMs),
+    };
+  }
+
+  const startUtcMs =
+    Date.UTC(year, month - 1, day, startClock.hour, startClock.minute) -
+    IST_OFFSET_MINUTES * 60 * 1000;
+
+  let endUtcMs = startUtcMs + 60 * 60 * 1000;
+  if (secondMatch) {
+    const secondRawHour = Number(secondMatch[1]);
+    const secondRawMin = secondMatch[2] ? Number(secondMatch[2]) : 0;
+    const endClock = to24Hour(secondRawHour, secondRawMin, secondMeridiem);
+    if (endClock) {
+      endUtcMs =
+        Date.UTC(year, month - 1, day, endClock.hour, endClock.minute) -
+        IST_OFFSET_MINUTES * 60 * 1000;
+      if (endUtcMs <= startUtcMs) {
+        endUtcMs += 24 * 60 * 60 * 1000;
+      }
+    }
+  }
+
+  return {
+    allDay: false,
+    startValue: formatUtcCalendarStamp(startUtcMs),
+    endValue: formatUtcCalendarStamp(endUtcMs),
+  };
+}
+
+export function buildGoogleCalendarUrl(
+  event: ChurchEvent,
+  churchName: string = 'Malankara Christian Church Athinilam'
+): string {
+  const window = parseEventTimeWindow(event.date, event.time);
+  const detailsParts = [event.description?.trim(), churchName.trim()].filter(Boolean);
+  const params = new URLSearchParams({
+    action: 'TEMPLATE',
+    text: event.title.trim() || 'Church Event',
+    dates: `${window.startValue}/${window.endValue}`,
+    details: detailsParts.join('\n\n'),
+    location: event.location?.trim() || churchName.trim(),
+    ctz: 'Asia/Kolkata',
+  });
+  return `https://calendar.google.com/calendar/render?${params.toString()}`;
+}
+
+function escapeIcsText(value: string): string {
+  return value
+    .replace(/\\/g, '\\\\')
+    .replace(/\r?\n/g, '\\n')
+    .replace(/;/g, '\\;')
+    .replace(/,/g, '\\,');
+}
+
+export function buildIcsContent(
+  event: ChurchEvent,
+  churchName: string = 'Malankara Christian Church Athinilam',
+  dtStampDate: Date = new Date()
+): string {
+  const window = parseEventTimeWindow(event.date, event.time);
+  const safeId = (event.id || 'church-event').replace(/[^a-zA-Z0-9._-]/g, '-');
+  const detailsParts = [event.description?.trim(), churchName.trim()].filter(Boolean);
+  const dtStartLine = window.allDay
+    ? `DTSTART;VALUE=DATE:${window.startValue}`
+    : `DTSTART:${window.startValue}`;
+  const dtEndLine = window.allDay
+    ? `DTEND;VALUE=DATE:${window.endValue}`
+    : `DTEND:${window.endValue}`;
+
+  const lines = [
+    'BEGIN:VCALENDAR',
+    'VERSION:2.0',
+    'PRODID:-//MCC Athinilam//Church Calendar//EN',
+    'CALSCALE:GREGORIAN',
+    'METHOD:PUBLISH',
+    'BEGIN:VEVENT',
+    `UID:${safeId}@mccathinilam.org`,
+    `DTSTAMP:${formatUtcCalendarStamp(dtStampDate.getTime())}`,
+    dtStartLine,
+    dtEndLine,
+    `SUMMARY:${escapeIcsText(event.title.trim() || 'Church Event')}`,
+    `DESCRIPTION:${escapeIcsText(detailsParts.join('\n\n'))}`,
+    `LOCATION:${escapeIcsText(event.location?.trim() || churchName.trim())}`,
+    `CATEGORIES:${escapeIcsText(event.category || 'Church Event')}`,
+    'END:VEVENT',
+    'END:VCALENDAR',
+  ];
+
+  return `${lines.join('\r\n')}\r\n`;
+}
+
+export function getEventIcsFilename(event: ChurchEvent): string {
+  const slug = (event.title || event.id || 'church-event')
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '')
+    .slice(0, 60);
+  return `${slug || 'church-event'}.ics`;
+}
+

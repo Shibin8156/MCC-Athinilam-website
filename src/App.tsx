@@ -96,6 +96,9 @@ export default function App() {
   const handleSaveChurch = async (
     updated: ChurchConfig
   ): Promise<{ publishedGlobally: boolean }> => {
+    if (!isAdminSignedIn || !currentUser?.email) {
+      return { publishedGlobally: false };
+    }
     setChurch(updated);
     try {
       localStorage.setItem(STORAGE_KEY, JSON.stringify(updated));
@@ -103,14 +106,12 @@ export default function App() {
       // Ignore storage write failure
     }
 
-    if (isAdminSignedIn && currentUser?.email) {
-      await savePublicChurchSettings(updated, currentUser.email);
-      return { publishedGlobally: true };
-    }
-    return { publishedGlobally: false };
+    await savePublicChurchSettings(updated, currentUser.email);
+    return { publishedGlobally: true };
   };
 
   const handleResetChurch = () => {
+    if (!isAdminSignedIn) return;
     setChurch(DEFAULT_CHURCH_CONFIG);
     try {
       localStorage.removeItem(STORAGE_KEY);
@@ -208,6 +209,7 @@ export default function App() {
 
         <EventsSection
           events={church.events}
+          churchName={church.churchName}
           rsvpedEventIds={rsvpedEventIds}
           onToggleRsvp={handleToggleRsvp}
           onAddEventClick={() => openCustomize('events')}

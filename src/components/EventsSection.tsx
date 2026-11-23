@@ -1,10 +1,17 @@
 import React, { useState } from 'react';
-import { Calendar, Check } from 'lucide-react';
+import { Calendar, CalendarPlus, Check, Download, ExternalLink } from 'lucide-react';
 import { ChurchEvent } from '../types/church';
-import { filterAndSortEvents, formatDisplayDate } from '../utils/churchLogic';
+import {
+  buildGoogleCalendarUrl,
+  buildIcsContent,
+  filterAndSortEvents,
+  formatDisplayDate,
+  getEventIcsFilename,
+} from '../utils/churchLogic';
 
 interface EventsSectionProps {
   events: ChurchEvent[];
+  churchName?: string;
   rsvpedEventIds: string[];
   onToggleRsvp: (eventId: string) => void;
   onAddEventClick: () => void;
@@ -14,15 +21,37 @@ const EVENT_CATEGORIES = ['All', 'Worship', 'Study', 'Fellowship', 'Outreach'] a
 
 export const EventsSection: React.FC<EventsSectionProps> = ({
   events,
+  churchName = 'Malankara Christian Church Athinilam',
   rsvpedEventIds,
   onToggleRsvp,
   onAddEventClick,
 }) => {
   const [selectedCategory, setSelectedCategory] = useState<string>('All');
   const [showAll, setShowAll] = useState<boolean>(false);
+  const [downloadedEventId, setDownloadedEventId] = useState<string | null>(null);
 
   const filtered = filterAndSortEvents(events, selectedCategory);
   const visibleEvents = showAll ? filtered : filtered.slice(0, 3);
+
+  const handleDownloadIcs = (event: ChurchEvent) => {
+    const icsContent = buildIcsContent(event, churchName);
+    const blob = new Blob([icsContent], {
+      type: 'text/calendar;charset=utf-8',
+    });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = getEventIcsFilename(event);
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    URL.revokeObjectURL(url);
+
+    setDownloadedEventId(event.id);
+    window.setTimeout(() => {
+      setDownloadedEventId((current) => (current === event.id ? null : current));
+    }, 2500);
+  };
 
   return (
     <section id="events" className="bg-white py-20 lg:py-24 border-b border-[#EAE5DD]">
@@ -99,6 +128,8 @@ export const EventsSection: React.FC<EventsSectionProps> = ({
               const { monthShort, dayNum } = formatDisplayDate(event.date);
               const isRsvped = rsvpedEventIds.includes(event.id);
               const displayCount = event.rsvpCount + (isRsvped ? 1 : 0);
+              const googleCalendarUrl = buildGoogleCalendarUrl(event, churchName);
+              const wasDownloaded = downloadedEventId === event.id;
 
               return (
                 <article
@@ -131,6 +162,44 @@ export const EventsSection: React.FC<EventsSectionProps> = ({
                     <p className="mt-2 text-sm sm:text-[15px] text-[#4A433E] leading-relaxed max-w-2xl">
                       {event.description}
                     </p>
+
+                    <div className="mt-3.5 flex flex-wrap items-center gap-x-3.5 gap-y-2 text-xs">
+                      <span className="inline-flex items-center gap-1.5 text-[#6D635B] font-medium">
+                        <CalendarPlus className="w-3.5 h-3.5 text-[#A07850]" aria-hidden="true" />
+                        <span>Add to calendar:</span>
+                      </span>
+                      <a
+                        href={googleCalendarUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        aria-label={`Add ${event.title} to Google Calendar`}
+                        className="inline-flex items-center gap-1 font-semibold text-[#85613E] hover:text-[#231F1D] underline decoration-[#D4C9BA] underline-offset-4 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#A07850]"
+                      >
+                        <span>Google Calendar</span>
+                        <ExternalLink className="w-3 h-3" aria-hidden="true" />
+                      </a>
+                      <span aria-hidden="true" className="text-[#D4C9BA]">
+                        ·
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => handleDownloadIcs(event)}
+                        aria-label={`Download iCal (.ics) file for ${event.title}`}
+                        className="inline-flex items-center gap-1 font-semibold text-[#85613E] hover:text-[#231F1D] underline decoration-[#D4C9BA] underline-offset-4 transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#A07850]"
+                      >
+                        {wasDownloaded ? (
+                          <>
+                            <Check className="w-3 h-3 text-[#85613E]" aria-hidden="true" />
+                            <span>iCal Downloaded</span>
+                          </>
+                        ) : (
+                          <>
+                            <span>iCal (.ics)</span>
+                            <Download className="w-3 h-3" aria-hidden="true" />
+                          </>
+                        )}
+                      </button>
+                    </div>
                   </div>
 
                   {/* RSVP Action */}

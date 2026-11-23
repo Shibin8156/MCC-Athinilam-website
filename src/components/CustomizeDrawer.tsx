@@ -7,7 +7,6 @@ import {
   Download,
   LogIn,
   LogOut,
-  Inbox,
   RefreshCw,
   Check,
   Lock,
@@ -152,6 +151,7 @@ export const CustomizeDrawer: React.FC<CustomizeDrawerProps> = ({
 
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (!isAdmin) return;
     const validation = validateChurchProfilePatch({
       churchName: draft.churchName,
       email: draft.email,
@@ -285,6 +285,7 @@ export const CustomizeDrawer: React.FC<CustomizeDrawerProps> = ({
   };
 
   const handleExportJson = () => {
+    if (!isAdmin) return;
     const blob = new Blob([JSON.stringify(draft, null, 2)], {
       type: 'application/json',
     });
@@ -311,7 +312,7 @@ export const CustomizeDrawer: React.FC<CustomizeDrawerProps> = ({
               Church Leadership Portal
             </p>
             <h2 id="customize-drawer-title" className="font-serif text-2xl text-[#231F1D]">
-              Submissions Inbox & Church Settings
+              {isAdmin ? 'Submissions Inbox & Church Settings' : 'Admin Sign In'}
             </h2>
           </div>
           <button
@@ -324,103 +325,130 @@ export const CustomizeDrawer: React.FC<CustomizeDrawerProps> = ({
           </button>
         </div>
 
-        {/* Auth Status Bar */}
-        <div className="px-6 py-3 bg-[#F7F5F1] border-b border-[#EAE5DD] flex flex-wrap items-center justify-between gap-3">
-          {currentUser ? (
-            <div className="flex flex-wrap items-center justify-between w-full gap-2">
-              <div className="text-xs text-[#4A433E]">
-                <span className="font-semibold text-[#231F1D]">
-                  {currentUser.email}
-                </span>
-                {isAdmin ? (
+        {!isAdmin ? (
+          <div className="flex-1 overflow-y-auto p-6 flex items-center justify-center">
+            <div className="w-full max-w-md p-8 bg-[#F7F5F1] border border-[#E5DFD6] text-center space-y-5">
+              <div className="w-12 h-12 rounded-full bg-white border border-[#E5DFD6] flex items-center justify-center mx-auto">
+                <Lock className="w-5 h-5 text-[#85613E]" aria-hidden="true" />
+              </div>
+
+              {currentUser ? (
+                <>
+                  <div className="space-y-2">
+                    <h3 className="font-serif text-2xl text-[#231F1D]">
+                      Admin Access Restricted
+                    </h3>
+                    <p className="text-sm text-[#4A433E] leading-relaxed">
+                      Signed in as{' '}
+                      <strong className="text-[#231F1D]">{currentUser.email}</strong>. This account is not authorized to access the Church Leadership Portal.
+                    </p>
+                  </div>
+                  {authError && (
+                    <p className="text-xs text-red-700 bg-red-50 border border-red-200 px-3 py-2">
+                      {authError}
+                    </p>
+                  )}
+                  <button
+                    type="button"
+                    onClick={handleSignOut}
+                    disabled={authBusy}
+                    className="inline-flex items-center justify-center gap-2 px-6 py-2.5 text-xs font-semibold uppercase tracking-[0.1em] text-[#231F1D] bg-white border border-[#D4C9BA] hover:border-[#A07850] disabled:opacity-60 rounded-full transition-colors cursor-pointer"
+                  >
+                    <LogOut className="w-4 h-4" aria-hidden="true" />
+                    <span>{authBusy ? 'Signing Out...' : 'Sign Out'}</span>
+                  </button>
+                </>
+              ) : (
+                <>
+                  <div className="space-y-2">
+                    <h3 className="font-serif text-2xl text-[#231F1D]">
+                      Admin Sign In Required
+                    </h3>
+                    <p className="text-sm text-[#4A433E] leading-relaxed">
+                      Sign in with an authorized church Google account to view submitted forms and edit church settings.
+                    </p>
+                  </div>
+                  {authError && (
+                    <p className="text-xs text-red-700 bg-red-50 border border-red-200 px-3 py-2">
+                      {authError}
+                    </p>
+                  )}
+                  <button
+                    type="button"
+                    onClick={handleSignIn}
+                    disabled={authBusy}
+                    className="inline-flex items-center justify-center gap-2 px-6 py-2.5 text-xs font-semibold uppercase tracking-[0.12em] text-white bg-[#231F1D] hover:bg-[#3A332F] disabled:opacity-60 rounded-full transition-colors cursor-pointer"
+                  >
+                    <LogIn className="w-4 h-4" aria-hidden="true" />
+                    <span>{authBusy ? 'Signing In...' : 'Admin Sign In'}</span>
+                  </button>
+                </>
+              )}
+            </div>
+          </div>
+        ) : (
+          <>
+            {/* Auth Status Bar */}
+            <div className="px-6 py-3 bg-[#F7F5F1] border-b border-[#EAE5DD] flex flex-wrap items-center justify-between gap-3">
+              <div className="flex flex-wrap items-center justify-between w-full gap-2">
+                <div className="text-xs text-[#4A433E]">
+                  <span className="font-semibold text-[#231F1D]">
+                    {currentUser?.email}
+                  </span>
                   <span className="ml-2 text-[#85613E] font-medium">
                     · Authorized Church Admin
                   </span>
-                ) : (
-                  <span className="ml-2 text-red-700 font-medium">
-                    · Not authorized for admin inbox
-                  </span>
-                )}
+                </div>
+                <button
+                  type="button"
+                  onClick={handleSignOut}
+                  disabled={authBusy}
+                  className="inline-flex items-center gap-1.5 px-3.5 py-1.5 text-xs font-semibold text-[#231F1D] border border-[#D4C9BA] hover:border-[#A07850] rounded-full cursor-pointer"
+                >
+                  <LogOut className="w-3.5 h-3.5" aria-hidden="true" />
+                  <span>Sign Out</span>
+                </button>
               </div>
-              <button
-                type="button"
-                onClick={handleSignOut}
-                disabled={authBusy}
-                className="inline-flex items-center gap-1.5 px-3.5 py-1.5 text-xs font-semibold text-[#231F1D] border border-[#D4C9BA] hover:border-[#A07850] rounded-full cursor-pointer"
-              >
-                <LogOut className="w-3.5 h-3.5" aria-hidden="true" />
-                <span>Sign Out</span>
-              </button>
+              {authError && <p className="w-full text-xs text-red-700">{authError}</p>}
             </div>
-          ) : (
-            <div className="flex flex-wrap items-center justify-between w-full gap-2">
-              <p className="text-xs text-[#4A433E]">
-                Sign in with an authorized church email to read submitted forms and publish edits live.
-              </p>
-              <button
-                type="button"
-                onClick={handleSignIn}
-                disabled={authBusy}
-                className="inline-flex items-center gap-1.5 px-4 py-1.5 text-xs font-semibold uppercase tracking-[0.1em] text-white bg-[#231F1D] hover:bg-[#3A332F] rounded-full cursor-pointer"
-              >
-                <LogIn className="w-3.5 h-3.5" aria-hidden="true" />
-                <span>{authBusy ? 'Signing In...' : 'Admin Sign In'}</span>
-              </button>
-            </div>
-          )}
-          {authError && <p className="w-full text-xs text-red-700">{authError}</p>}
-        </div>
 
-        {/* Section Tabs */}
-        <div className="px-6 pt-3 pb-2 border-b border-[#EAE5DD] bg-[#F7F5F1]">
-          <div role="tablist" aria-label="Church editor sections" className="flex flex-wrap gap-2">
-            {(
-              [
-                { id: 'inbox', label: 'Submissions Inbox' },
-                { id: 'identity', label: 'Identity & Copy' },
-                { id: 'services', label: `Services (${draft.services.length})` },
-                {
-                  id: 'committee',
-                  label: `Committee (${draft.committeeMembers.length})`,
-                },
-                { id: 'events', label: `Events (${draft.events.length})` },
-                { id: 'contact', label: 'Contact & Giving' },
-              ] as const
-            ).map((t) => (
-              <button
-                key={t.id}
-                type="button"
-                role="tab"
-                aria-selected={tab === t.id}
-                onClick={() => setTab(t.id)}
-                className={`px-3.5 py-2 text-xs font-semibold rounded-md transition-colors whitespace-nowrap cursor-pointer ${
-                  tab === t.id
-                    ? 'bg-white text-[#231F1D] shadow-xs'
-                    : 'text-[#6D635B] hover:text-[#231F1D]'
-                }`}
-              >
-                {t.label}
-              </button>
-            ))}
-          </div>
-        </div>
-
-        {/* Body */}
-        {tab === 'inbox' ? (
-          <div className="flex-1 overflow-y-auto p-6 space-y-6">
-            {!isAdmin ? (
-              <div className="p-6 bg-[#F7F5F1] border border-[#E5DFD6] text-center space-y-3">
-                <Inbox className="w-8 h-8 text-[#85613E] mx-auto" aria-hidden="true" />
-                <h3 className="font-serif text-2xl text-[#231F1D]">
-                  Church Submissions Protected
-                </h3>
-                <p className="text-sm text-[#4A433E] max-w-md mx-auto">
-                  Visitor plans, confidential prayer requests, and subscriber emails are delivered to{' '}
-                  <strong>{church.email}</strong> and stored privately in the church database. Sign in with an authorized Google account above to inspect them here.
-                </p>
+            {/* Section Tabs */}
+            <div className="px-6 pt-3 pb-2 border-b border-[#EAE5DD] bg-[#F7F5F1]">
+              <div role="tablist" aria-label="Church editor sections" className="flex flex-wrap gap-2">
+                {(
+                  [
+                    { id: 'inbox', label: 'Submissions Inbox' },
+                    { id: 'identity', label: 'Identity & Copy' },
+                    { id: 'services', label: `Services (${draft.services.length})` },
+                    {
+                      id: 'committee',
+                      label: `Committee (${draft.committeeMembers.length})`,
+                    },
+                    { id: 'events', label: `Events (${draft.events.length})` },
+                    { id: 'contact', label: 'Contact & Giving' },
+                  ] as const
+                ).map((t) => (
+                  <button
+                    key={t.id}
+                    type="button"
+                    role="tab"
+                    aria-selected={tab === t.id}
+                    onClick={() => setTab(t.id)}
+                    className={`px-3.5 py-2 text-xs font-semibold rounded-md transition-colors whitespace-nowrap cursor-pointer ${
+                      tab === t.id
+                        ? 'bg-white text-[#231F1D] shadow-xs'
+                        : 'text-[#6D635B] hover:text-[#231F1D]'
+                    }`}
+                  >
+                    {t.label}
+                  </button>
+                ))}
               </div>
-            ) : (
-              <>
+            </div>
+
+            {/* Body */}
+            {tab === 'inbox' ? (
+              <div className="flex-1 overflow-y-auto p-6 space-y-6">
                 <div className="flex items-center justify-between">
                   <p className="text-sm text-[#4A433E]">
                     Submissions stored in Firestore and forwarded to <strong>{church.email}</strong>.
@@ -587,8 +615,6 @@ export const CustomizeDrawer: React.FC<CustomizeDrawerProps> = ({
                     </div>
                   )}
                 </div>
-              </>
-            )}
           </div>
         ) : (
           <form onSubmit={handleSave} className="flex-1 overflow-y-auto p-6 space-y-6">
@@ -1394,11 +1420,13 @@ export const CustomizeDrawer: React.FC<CustomizeDrawerProps> = ({
                   disabled={saving}
                   className="px-7 py-2.5 text-xs font-semibold uppercase tracking-[0.14em] text-white bg-[#A07850] hover:bg-[#85613E] disabled:opacity-60 rounded-full transition-colors cursor-pointer"
                 >
-                  {saving ? 'Saving...' : isAdmin ? 'Publish Church Info' : 'Save Locally'}
+                  {saving ? 'Saving...' : 'Publish Church Info'}
                 </button>
               </div>
             </div>
           </form>
+        )}
+          </>
         )}
       </div>
     </div>

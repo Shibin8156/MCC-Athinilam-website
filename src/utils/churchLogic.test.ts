@@ -1,6 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
+  buildGoogleCalendarUrl,
+  buildIcsContent,
   clampChurchSettingsPayload,
   DEFAULT_MEMBER_PASSCODE,
   DEFAULT_MEMBER_PASSCODE_HASH,
@@ -9,10 +11,12 @@ import {
   filterFamilies,
   filterGroups,
   formatDisplayDate,
+  getEventIcsFilename,
   hashPasscode,
   isAuthorizedAdminEmail,
   isValidEmail,
   mergeChurchConfig,
+  parseEventTimeWindow,
   validateChurchProfilePatch,
   validatePrayerRequest,
   validateVisitForm,
@@ -287,3 +291,65 @@ test('committeeMembers merges custom lists cleanly and falls back to defaults wh
   assert.equal(clampedGiving.givingIfsc, 'SBIN0001234');
   assert.equal(clampedGiving.givingUpiId, 'mcc@sbi');
 });
+
+test('calendar helpers build accurate IST->UTC Google Calendar URLs and RFC 5545 .ics files', () => {
+  const sundayWorship = DEFAULT_CHURCH_CONFIG.events[0];
+  // 2026-11-22 8:30 AM - 12:30 PM IST => 03:00Z - 07:00Z
+  const parsed = parseEventTimeWindow(sundayWorship.date, sundayWorship.time);
+  assert.equal(parsed.allDay, false);
+  assert.equal(parsed.startValue, '20261122T030000Z');
+  assert.equal(parsed.endValue, '20261122T070000Z');
+
+  // Single time falls back to +1 hour duration
+  const singleTime = parseEventTimeWindow('2026-12-25', '6:00 PM');
+  assert.equal(singleTime.allDay, false);
+  assert.equal(singleTime.startValue, '20261225T123000Z');
+  assert.equal(singleTime.endValue, '20261225T133000Z');
+
+  // Unparseable / all-day time produces DATE-only window
+  const allDay = parseEventTimeWindow('2026-12-31', 'All Day Fellowship');
+  assert.equal(allDay.allDay, true);
+  assert.equal(allDay.startValue, '20261231');
+  assert.equal(allDay.endValue, '20270101');
+
+  const gcalUrl = buildGoogleCalendarUrl(sundayWorship, 'Malankara Christian Church Athinilam');
+  const parsedUrl = new URL(gcalUrl);
+  assert.equal(parsedUrl.origin + parsedUrl.pathname, 'https://calendar.google.com/calendar/render');
+  assert.equal(parsedUrl.searchParams.get('action'), 'TEMPLATE');
+  assert.equal(parsedUrl.searchParams.get('text'), 'Sunday Worship & Sunday School');
+  assert.equal(parsedUrl.searchParams.get('dates'), '20261122T030000Z/20261122T070000Z');
+  assert.equal(parsedUrl.searchParams.get('location'), 'MCC Athinilam Sanctuary');
+  assert.equal(parsedUrl.searchParams.get('ctz'), 'Asia/Kolkata');
+  assert.ok((parsedUrl.searchParams.get('details') ?? '').includes('Pr. Jose CM'));
+
+  const ics = buildIcsContent(
+    {
+      ...sundayWorship,
+      title: 'Fellowship, Prayer; & Worship',
+      location: 'Main Hall, Athinilam',
+    },
+    'MCC Athinilam',
+    new Date('2026-11-01T00:00:00Z')
+  );
+  assert.ok(ics.includes('BEGIN:VCALENDAR\r\n'));
+  assert.ok(ics.includes('BEGIN:VEVENT\r\n'));
+  assert.ok(ics.includes('UID:evt-sunday-worship@mccathinilam.org\r\n'));
+  assert.ok(ics.includes('DTSTAMP:20261101T000000Z\r\n'));
+  assert.ok(ics.includes('DTSTART:20261122T030000Z\r\n'));
+  assert.ok(ics.includes('DTEND:20261122T070000Z\r\n'));
+  assert.ok(ics.includes('SUMMARY:Fellowship\\, Prayer\\; & Worship\r\n'));
+  assert.ok(ics.includes('LOCATION:Main Hall\\, Athinilam\r\n'));
+  assert.ok(ics.endsWith('END:VCALENDAR\r\n'));
+
+  const allDayIcs = buildIcsContent({
+    ...sundayWorship,
+    id: 'evt-all-day',
+    date: '2026-12-31',
+    time: 'TBA',
+  });
+  assert.ok(allDayIcs.includes('DTSTART;VALUE=DATE:20261231\r\n'));
+  assert.ok(allDayIcs.includes('DTEND;VALUE=DATE:20270101\r\n'));
+
+  assert.equal(getEventIcsFilename(sundayWorship), 'sunday-worship-sunday-school.ics');
+});
+
