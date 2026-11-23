@@ -5,13 +5,11 @@ import { CommitteeMember } from '../types/church';
 interface CommitteeSectionProps {
   committeeMembers: CommitteeMember[];
   churchName: string;
-  onEditCommittee: () => void;
 }
 
 export const CommitteeSection: React.FC<CommitteeSectionProps> = ({
   committeeMembers,
   churchName,
-  onEditCommittee,
 }) => {
   return (
     <section
@@ -19,26 +17,16 @@ export const CommitteeSection: React.FC<CommitteeSectionProps> = ({
       className="scroll-mt-20 bg-[#F7F5F1] py-16 lg:py-20 border-b border-[#EAE5DD]"
     >
       <div className="max-w-6xl mx-auto px-6 lg:px-10">
-        <div className="flex flex-col md:flex-row md:items-end md:justify-between gap-4 mb-10">
-          <div>
-            <p className="text-xs uppercase tracking-[0.18em] text-[#85613E] font-medium mb-2">
-              Church Administration & Stewardship
-            </p>
-            <h2 className="font-serif text-3xl sm:text-4xl lg:text-[40px] font-normal text-[#231F1D]">
-              Church Committee Members
-            </h2>
-            <p className="mt-2 text-sm text-[#6D635B] max-w-2xl">
-              Elected office bearers and committee members serving {churchName} in administration, fellowship, and church care.
-            </p>
-          </div>
-
-          <button
-            type="button"
-            onClick={onEditCommittee}
-            className="self-start md:self-auto px-5 py-2 text-xs font-semibold uppercase tracking-[0.12em] text-[#85613E] hover:text-white border border-[#D4C9BA] hover:border-[#85613E] hover:bg-[#85613E] rounded-full transition-colors whitespace-nowrap cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#A07850]"
-          >
-            Edit Committee
-          </button>
+        <div className="mb-10">
+          <p className="text-xs uppercase tracking-[0.18em] text-[#85613E] font-medium mb-2">
+            Church Administration & Stewardship
+          </p>
+          <h2 className="font-serif text-3xl sm:text-4xl lg:text-[40px] font-normal text-[#231F1D]">
+            Church Committee Members
+          </h2>
+          <p className="mt-2 text-sm text-[#6D635B] max-w-2xl">
+            Elected office bearers and committee members serving {churchName} in administration, fellowship, and church care.
+          </p>
         </div>
 
         {committeeMembers.length === 0 ? (
@@ -48,7 +36,7 @@ export const CommitteeSection: React.FC<CommitteeSectionProps> = ({
               No committee members listed yet
             </p>
             <p className="mt-1 text-sm text-[#6D635B]">
-              Use Edit Committee to add your church committee names, roles, terms, and optional contact numbers.
+              Church administrators can add committee members from the Edit Church Info portal (Committee tab) at the bottom of the page.
             </p>
           </div>
         ) : (

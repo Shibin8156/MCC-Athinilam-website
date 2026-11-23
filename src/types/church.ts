@@ -94,6 +94,11 @@ export interface ChurchConfig {
   mapsQuery: string;
   livestreamSchedule: string;
   givingNote: string;
+  givingAccountName?: string;
+  givingBankName?: string;
+  givingAccountNumber?: string;
+  givingIfsc?: string;
+  givingUpiId?: string;
   services: ServiceTime[];
   events: ChurchEvent[];
   resources: MediaResource[];

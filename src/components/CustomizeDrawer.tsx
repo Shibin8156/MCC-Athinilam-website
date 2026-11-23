@@ -384,7 +384,7 @@ export const CustomizeDrawer: React.FC<CustomizeDrawerProps> = ({
                   label: `Committee (${draft.committeeMembers.length})`,
                 },
                 { id: 'events', label: `Events (${draft.events.length})` },
-                { id: 'contact', label: 'Contact & Privacy' },
+                { id: 'contact', label: 'Contact & Giving' },
               ] as const
             ).map((t) => (
               <button
@@ -1255,7 +1255,7 @@ export const CustomizeDrawer: React.FC<CustomizeDrawerProps> = ({
 
                 <div>
                   <label htmlFor="cfg-giving" className="block text-xs font-semibold text-[#231F1D] mb-1">
-                    Giving & Stewardship Message
+                    Giving &amp; Stewardship Message
                   </label>
                   <textarea
                     id="cfg-giving"
@@ -1264,6 +1264,99 @@ export const CustomizeDrawer: React.FC<CustomizeDrawerProps> = ({
                     onChange={(e) => setDraft({ ...draft, givingNote: e.target.value })}
                     className="w-full px-3.5 py-2.5 text-sm border border-[#D4C9BA] focus:border-[#A07850] focus:outline-none"
                   />
+                </div>
+
+                {/* Official Bank / UPI Details */}
+                <div className="p-4 bg-[#F7F5F1] border border-[#E5DFD6] space-y-3">
+                  <div>
+                    <h3 className="text-xs font-semibold uppercase tracking-[0.14em] text-[#231F1D]">
+                      Official Bank &amp; UPI Details (Optional)
+                    </h3>
+                    <p className="mt-1 text-xs text-[#6D635B]">
+                      Leave blank if you prefer members to contact the Pastor or Church Treasurer directly for account/UPI details.
+                    </p>
+                  </div>
+
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div>
+                      <label htmlFor="cfg-bank-holder" className="block text-[11px] font-semibold text-[#4A433E] mb-1">
+                        Account Holder Name
+                      </label>
+                      <input
+                        id="cfg-bank-holder"
+                        type="text"
+                        value={draft.givingAccountName || ''}
+                        onChange={(e) =>
+                          setDraft({ ...draft, givingAccountName: e.target.value })
+                        }
+                        placeholder="e.g., Malankara Christian Church Athinilam"
+                        className="w-full px-3 py-2 text-sm bg-white border border-[#D4C9BA]"
+                      />
+                    </div>
+                    <div>
+                      <label htmlFor="cfg-bank-name" className="block text-[11px] font-semibold text-[#4A433E] mb-1">
+                        Bank &amp; Branch
+                      </label>
+                      <input
+                        id="cfg-bank-name"
+                        type="text"
+                        value={draft.givingBankName || ''}
+                        onChange={(e) =>
+                          setDraft({ ...draft, givingBankName: e.target.value })
+                        }
+                        placeholder="e.g., State Bank of India, Kenichira"
+                        className="w-full px-3 py-2 text-sm bg-white border border-[#D4C9BA]"
+                      />
+                    </div>
+                  </div>
+
+                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                    <div>
+                      <label htmlFor="cfg-bank-acc" className="block text-[11px] font-semibold text-[#4A433E] mb-1">
+                        Account Number
+                      </label>
+                      <input
+                        id="cfg-bank-acc"
+                        type="text"
+                        value={draft.givingAccountNumber || ''}
+                        onChange={(e) =>
+                          setDraft({ ...draft, givingAccountNumber: e.target.value })
+                        }
+                        placeholder="Optional account no."
+                        className="w-full px-3 py-2 text-sm bg-white border border-[#D4C9BA] tabular-nums"
+                      />
+                    </div>
+                    <div>
+                      <label htmlFor="cfg-bank-ifsc" className="block text-[11px] font-semibold text-[#4A433E] mb-1">
+                        IFSC Code
+                      </label>
+                      <input
+                        id="cfg-bank-ifsc"
+                        type="text"
+                        value={draft.givingIfsc || ''}
+                        onChange={(e) =>
+                          setDraft({ ...draft, givingIfsc: e.target.value })
+                        }
+                        placeholder="e.g., SBIN0001234"
+                        className="w-full px-3 py-2 text-sm bg-white border border-[#D4C9BA] uppercase tabular-nums"
+                      />
+                    </div>
+                    <div>
+                      <label htmlFor="cfg-upi-id" className="block text-[11px] font-semibold text-[#4A433E] mb-1">
+                        Official Church UPI ID
+                      </label>
+                      <input
+                        id="cfg-upi-id"
+                        type="text"
+                        value={draft.givingUpiId || ''}
+                        onChange={(e) =>
+                          setDraft({ ...draft, givingUpiId: e.target.value })
+                        }
+                        placeholder="Optional UPI ID"
+                        className="w-full px-3 py-2 text-sm bg-white border border-[#D4C9BA]"
+                      />
+                    </div>
+                  </div>
                 </div>
               </div>
             )}

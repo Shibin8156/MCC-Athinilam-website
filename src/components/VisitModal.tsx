@@ -1,5 +1,17 @@
 import React, { useState, useEffect } from 'react';
-import { X, CheckCircle2, HeartHandshake, MapPin, ExternalLink, Copy, Check } from 'lucide-react';
+import {
+  X,
+  CheckCircle2,
+  HeartHandshake,
+  MapPin,
+  ExternalLink,
+  Copy,
+  Check,
+  Landmark,
+  ShieldCheck,
+  Phone,
+  Mail,
+} from 'lucide-react';
 import {
   ChurchConfig,
   PrayerRequestData,
@@ -67,10 +79,8 @@ export const VisitModal: React.FC<VisitModalProps> = ({
   const [prayerSubmitting, setPrayerSubmitting] = useState(false);
   const [prayerSubmitError, setPrayerSubmitError] = useState('');
 
-  // Giving State
-  const [givingAmount, setGivingAmount] = useState<string>('50');
-  const [givingFrequency, setGivingFrequency] = useState<'One-Time' | 'Monthly'>('One-Time');
-  const [givingConfirmed, setGivingConfirmed] = useState<boolean>(false);
+  // Giving copy feedback state
+  const [copiedField, setCopiedField] = useState<'account' | 'ifsc' | 'upi' | null>(null);
   const [copiedMapLink, setCopiedMapLink] = useState<boolean>(false);
 
   useEffect(() => {
@@ -82,7 +92,7 @@ export const VisitModal: React.FC<VisitModalProps> = ({
       setPrayerConfirmed(false);
       setPrayerDelivery(null);
       setPrayerSubmitError('');
-      setGivingConfirmed(false);
+      setCopiedField(null);
       setCopiedMapLink(false);
       setVisitErrors({});
       setPrayerErrors({});
@@ -117,6 +127,30 @@ export const VisitModal: React.FC<VisitModalProps> = ({
       // Ignore clipboard denial
     }
   };
+
+  const handleCopyGivingField = async (
+    field: 'account' | 'ifsc' | 'upi',
+    value: string
+  ) => {
+    try {
+      await navigator.clipboard.writeText(value);
+      setCopiedField(field);
+      window.setTimeout(() => setCopiedField(null), 2500);
+    } catch {
+      // Ignore clipboard denial
+    }
+  };
+
+  const treasurerMember = church.committeeMembers.find((m) =>
+    m.role.toLowerCase().includes('treasurer')
+  );
+  const sundayWorshipTime = church.services[0]?.time || '8:30 AM – 11:30 AM';
+  const hasBankTransfer = Boolean(
+    church.givingBankName?.trim() ||
+      church.givingAccountNumber?.trim() ||
+      church.givingIfsc?.trim()
+  );
+  const hasUpi = Boolean(church.givingUpiId?.trim());
 
   const handleVisitSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -201,7 +235,7 @@ export const VisitModal: React.FC<VisitModalProps> = ({
               [
                 { id: 'visit', label: 'Plan a Visit' },
                 { id: 'prayer', label: 'Prayer Request' },
-                { id: 'giving', label: 'Giving' },
+                { id: 'giving', label: 'Tithes & Offerings' },
               ] as const
             ).map((tab) => (
               <button
@@ -575,103 +609,230 @@ export const VisitModal: React.FC<VisitModalProps> = ({
 
           {activeTab === 'giving' && (
             <div className="space-y-5">
-              {givingConfirmed ? (
-                <div className="py-6 text-center space-y-4">
-                  <HeartHandshake className="w-10 h-10 text-[#85613E] mx-auto" />
-                  <h3 className="font-serif text-3xl text-[#231F1D]">
-                    Thank You for Your Stewardship Pledge
+              <div className="flex items-start gap-3 pb-3 border-b border-[#EAE5DD]">
+                <HeartHandshake
+                  className="w-6 h-6 text-[#A07850] shrink-0 mt-0.5"
+                  aria-hidden="true"
+                />
+                <div>
+                  <h3 className="font-serif text-2xl text-[#231F1D]">
+                    Tithes &amp; Offerings Guidance
                   </h3>
-                  <p className="text-sm text-[#4A433E] max-w-md mx-auto">
-                    Your {givingFrequency.toLowerCase()} gift pledge of{' '}
-                    <strong className="tabular-nums">${givingAmount}</strong> supports worship and mercy ministries at {church.churchName}.
-                  </p>
-                  <button
-                    type="button"
-                    onClick={onClose}
-                    className="px-7 py-2.5 text-xs font-semibold uppercase tracking-[0.14em] text-white bg-[#231F1D] rounded-full cursor-pointer"
-                  >
-                    Close
-                  </button>
-                </div>
-              ) : (
-                <>
-                  <p className="text-sm text-[#4A433E] leading-relaxed">
+                  <p className="mt-1 text-sm text-[#4A433E] leading-relaxed">
                     {church.givingNote}
                   </p>
+                </div>
+              </div>
 
-                  <div>
-                    <span className="block text-xs font-semibold uppercase tracking-[0.12em] text-[#6D635B] mb-2">
-                      Frequency
+              {/* Option 1: In-Person Offerings */}
+              <div className="p-4 bg-[#F7F5F1] border border-[#E5DFD6] space-y-2">
+                <p className="text-xs font-semibold uppercase tracking-[0.14em] text-[#85613E]">
+                  1. In-Person Sunday &amp; Church Offerings
+                </p>
+                <p className="text-sm text-[#231F1D] leading-relaxed">
+                  Tithes and offerings may be given in person during{' '}
+                  <strong>Sunday Worship ({sundayWorshipTime})</strong> at{' '}
+                  {church.address}, or handed directly to the{' '}
+                  <strong>Senior Pastor ({church.clergy[0]?.name || 'Pr. Jose CM'})</strong>{' '}
+                  or the <strong>Church Treasurer</strong>.
+                </p>
+              </div>
+
+              {/* Option 2: Official Bank Transfer / UPI */}
+              <div className="p-4 bg-white border border-[#E5DFD6] space-y-3">
+                <div className="flex items-center gap-2">
+                  <Landmark className="w-4 h-4 text-[#A07850]" aria-hidden="true" />
+                  <p className="text-xs font-semibold uppercase tracking-[0.14em] text-[#85613E]">
+                    2. Official Bank Transfer &amp; UPI
+                  </p>
+                </div>
+
+                {hasBankTransfer || hasUpi ? (
+                  <div className="space-y-2.5 text-sm">
+                    {church.givingAccountName?.trim() && (
+                      <div className="flex flex-wrap items-center justify-between gap-2 py-1 border-b border-[#F0EBE3]">
+                        <span className="text-xs text-[#6D635B]">Account Name</span>
+                        <span className="font-medium text-[#231F1D]">
+                          {church.givingAccountName.trim()}
+                        </span>
+                      </div>
+                    )}
+                    {church.givingBankName?.trim() && (
+                      <div className="flex flex-wrap items-center justify-between gap-2 py-1 border-b border-[#F0EBE3]">
+                        <span className="text-xs text-[#6D635B]">Bank &amp; Branch</span>
+                        <span className="font-medium text-[#231F1D]">
+                          {church.givingBankName.trim()}
+                        </span>
+                      </div>
+                    )}
+                    {church.givingAccountNumber?.trim() && (
+                      <div className="flex flex-wrap items-center justify-between gap-2 py-1 border-b border-[#F0EBE3]">
+                        <span className="text-xs text-[#6D635B]">Account Number</span>
+                        <div className="flex items-center gap-2">
+                          <span className="font-semibold text-[#231F1D] tabular-nums">
+                            {church.givingAccountNumber.trim()}
+                          </span>
+                          <button
+                            type="button"
+                            onClick={() =>
+                              handleCopyGivingField(
+                                'account',
+                                church.givingAccountNumber!.trim()
+                              )
+                            }
+                            className="inline-flex items-center gap-1 px-2 py-0.5 text-[11px] font-medium text-[#85613E] border border-[#D4C9BA] hover:border-[#85613E] rounded cursor-pointer"
+                          >
+                            {copiedField === 'account' ? (
+                              <>
+                                <Check className="w-3 h-3 text-emerald-700" aria-hidden="true" />
+                                <span>Copied</span>
+                              </>
+                            ) : (
+                              <>
+                                <Copy className="w-3 h-3" aria-hidden="true" />
+                                <span>Copy</span>
+                              </>
+                            )}
+                          </button>
+                        </div>
+                      </div>
+                    )}
+                    {church.givingIfsc?.trim() && (
+                      <div className="flex flex-wrap items-center justify-between gap-2 py-1 border-b border-[#F0EBE3]">
+                        <span className="text-xs text-[#6D635B]">IFSC Code</span>
+                        <div className="flex items-center gap-2">
+                          <span className="font-semibold text-[#231F1D] tabular-nums uppercase">
+                            {church.givingIfsc.trim()}
+                          </span>
+                          <button
+                            type="button"
+                            onClick={() =>
+                              handleCopyGivingField('ifsc', church.givingIfsc!.trim())
+                            }
+                            className="inline-flex items-center gap-1 px-2 py-0.5 text-[11px] font-medium text-[#85613E] border border-[#D4C9BA] hover:border-[#85613E] rounded cursor-pointer"
+                          >
+                            {copiedField === 'ifsc' ? (
+                              <>
+                                <Check className="w-3 h-3 text-emerald-700" aria-hidden="true" />
+                                <span>Copied</span>
+                              </>
+                            ) : (
+                              <>
+                                <Copy className="w-3 h-3" aria-hidden="true" />
+                                <span>Copy</span>
+                              </>
+                            )}
+                          </button>
+                        </div>
+                      </div>
+                    )}
+                    {church.givingUpiId?.trim() && (
+                      <div className="flex flex-wrap items-center justify-between gap-2 py-1">
+                        <span className="text-xs text-[#6D635B]">Official Church UPI ID</span>
+                        <div className="flex items-center gap-2">
+                          <span className="font-semibold text-[#231F1D]">
+                            {church.givingUpiId.trim()}
+                          </span>
+                          <button
+                            type="button"
+                            onClick={() =>
+                              handleCopyGivingField('upi', church.givingUpiId!.trim())
+                            }
+                            className="inline-flex items-center gap-1 px-2 py-0.5 text-[11px] font-medium text-[#85613E] border border-[#D4C9BA] hover:border-[#85613E] rounded cursor-pointer"
+                          >
+                            {copiedField === 'upi' ? (
+                              <>
+                                <Check className="w-3 h-3 text-emerald-700" aria-hidden="true" />
+                                <span>Copied</span>
+                              </>
+                            ) : (
+                              <>
+                                <Copy className="w-3 h-3" aria-hidden="true" />
+                                <span>Copy</span>
+                              </>
+                            )}
+                          </button>
+                        </div>
+                      </div>
+                    )}
+                  </div>
+                ) : (
+                  <p className="text-sm text-[#4A433E] leading-relaxed">
+                    Official church bank account and UPI details are shared directly by the{' '}
+                    <strong>Senior Pastor</strong> or <strong>Church Treasurer</strong> upon request, ensuring every contribution is safely received and receipted by {church.shortName || church.churchName}.
+                  </p>
+                )}
+              </div>
+
+              {/* Security & Verification Notice */}
+              <div className="p-4 bg-[#FAF6EE] border border-[#D8C7AE] space-y-2.5">
+                <div className="flex items-center gap-2 text-[#85613E]">
+                  <ShieldCheck className="w-4 h-4 shrink-0" aria-hidden="true" />
+                  <p className="text-xs font-semibold uppercase tracking-[0.12em]">
+                    Verify Details Before Transferring
+                  </p>
+                </div>
+                <p className="text-xs sm:text-[13px] text-[#4A433E] leading-relaxed">
+                  For your safety, please confirm bank account or UPI details directly with the{' '}
+                  <strong>Senior Pastor</strong> or <strong>Church Treasurer</strong> before sending an online transfer, and request an acknowledgement for your tithe or offering.
+                </p>
+
+                <div className="pt-1 flex flex-wrap items-center gap-x-5 gap-y-2 text-xs text-[#231F1D] tabular-nums">
+                  <a
+                    href={`tel:${church.phone.replace(/[^\d+]/g, '')}`}
+                    className="inline-flex items-center gap-1.5 font-medium hover:text-[#85613E]"
+                  >
+                    <Phone className="w-3.5 h-3.5 text-[#A07850]" aria-hidden="true" />
+                    <span>
+                      {church.clergy[0]?.name || 'Pr. Jose CM'}: {church.phone}
                     </span>
-                    <div className="grid grid-cols-2 gap-2">
-                      {(['One-Time', 'Monthly'] as const).map((freq) => (
-                        <button
-                          key={freq}
-                          type="button"
-                          onClick={() => setGivingFrequency(freq)}
-                          className={`py-2.5 text-xs font-semibold border rounded-md transition-colors cursor-pointer ${
-                            givingFrequency === freq
-                              ? 'bg-[#231F1D] text-white border-[#231F1D]'
-                              : 'bg-white text-[#231F1D] border-[#D4C9BA]'
-                          }`}
-                        >
-                          {freq}
-                        </button>
-                      ))}
-                    </div>
-                  </div>
-
-                  <div>
-                    <span className="block text-xs font-semibold uppercase tracking-[0.12em] text-[#6D635B] mb-2">
-                      Select Amount
-                    </span>
-                    <div className="grid grid-cols-4 gap-2 mb-3">
-                      {['25', '50', '100', '250'].map((amt) => (
-                        <button
-                          key={amt}
-                          type="button"
-                          onClick={() => setGivingAmount(amt)}
-                          className={`py-2.5 text-sm font-medium border tabular-nums rounded-md transition-colors cursor-pointer ${
-                            givingAmount === amt
-                              ? 'bg-[#A07850] text-white border-[#A07850]'
-                              : 'bg-white text-[#231F1D] border-[#D4C9BA]'
-                          }`}
-                        >
-                          ${amt}
-                        </button>
-                      ))}
-                    </div>
-                    <label htmlFor="custom-gift" className="sr-only">
-                      Custom Amount
-                    </label>
-                    <input
-                      id="custom-gift"
-                      type="number"
-                      min="1"
-                      value={givingAmount}
-                      onChange={(e) => setGivingAmount(e.target.value)}
-                      className="w-full px-3.5 py-2.5 text-sm border border-[#D4C9BA] tabular-nums focus:border-[#A07850] focus:outline-none"
-                    />
-                  </div>
-
-                  <div className="pt-2 flex justify-end gap-3">
-                    <button
-                      type="button"
-                      onClick={onClose}
-                      className="px-5 py-2.5 text-xs font-semibold uppercase tracking-[0.12em] text-[#6D635B] cursor-pointer"
+                  </a>
+                  {church.secondaryPhone && (
+                    <a
+                      href={`tel:${church.secondaryPhone.replace(/[^\d+]/g, '')}`}
+                      className="inline-flex items-center gap-1.5 font-medium hover:text-[#85613E]"
                     >
-                      Cancel
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setGivingConfirmed(true)}
-                      className="px-7 py-2.5 text-xs font-semibold uppercase tracking-[0.14em] text-white bg-[#A07850] hover:bg-[#85613E] rounded-full cursor-pointer"
+                      <Phone className="w-3.5 h-3.5 text-[#A07850]" aria-hidden="true" />
+                      <span>Alt: {church.secondaryPhone}</span>
+                    </a>
+                  )}
+                  {treasurerMember?.phone?.trim() && (
+                    <a
+                      href={`tel:${treasurerMember.phone.replace(/[^\d+]/g, '')}`}
+                      className="inline-flex items-center gap-1.5 font-medium hover:text-[#85613E]"
                     >
-                      Record Pledge (${givingAmount || '0'})
-                    </button>
-                  </div>
-                </>
-              )}
+                      <Phone className="w-3.5 h-3.5 text-[#A07850]" aria-hidden="true" />
+                      <span>
+                        Treasurer ({treasurerMember.name}): {treasurerMember.phone}
+                      </span>
+                    </a>
+                  )}
+                  <a
+                    href={`mailto:${church.email}`}
+                    className="inline-flex items-center gap-1.5 font-medium hover:text-[#85613E]"
+                  >
+                    <Mail className="w-3.5 h-3.5 text-[#A07850]" aria-hidden="true" />
+                    <span>{church.email}</span>
+                  </a>
+                </div>
+              </div>
+
+              <div className="pt-2 flex flex-wrap items-center justify-between gap-3">
+                <button
+                  type="button"
+                  onClick={() => setActiveTab('visit')}
+                  className="text-xs font-semibold text-[#85613E] hover:text-[#231F1D] underline underline-offset-4 cursor-pointer"
+                >
+                  Planning to attend Sunday Worship?
+                </button>
+                <button
+                  type="button"
+                  onClick={onClose}
+                  className="px-7 py-2.5 text-xs font-semibold uppercase tracking-[0.14em] text-white bg-[#231F1D] hover:bg-[#3A332F] rounded-full transition-colors cursor-pointer"
+                >
+                  Close
+                </button>
+              </div>
             </div>
           )}
         </div>

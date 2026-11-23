@@ -81,6 +81,11 @@ export const DEFAULT_CHURCH_CONFIG: ChurchConfig = {
   livestreamSchedule: 'Sundays, 8:30 AM – 11:30 AM IST',
   givingNote:
     'Your faithful tithes and offerings support Sunday worship, gospel outreach, and family care at Malankara Christian Church Athinilam.',
+  givingAccountName: '',
+  givingBankName: '',
+  givingAccountNumber: '',
+  givingIfsc: '',
+  givingUpiId: '',
   services: [
     {
       id: 'svc-sunday-worship',

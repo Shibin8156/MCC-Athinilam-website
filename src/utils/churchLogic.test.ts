@@ -269,4 +269,21 @@ test('committeeMembers merges custom lists cleanly and falls back to defaults wh
 
   const cleared = mergeChurchConfig({ committeeMembers: [] });
   assert.equal(cleared.committeeMembers.length, 0);
+
+  const clampedGiving = clampChurchSettingsPayload(
+    {
+      ...DEFAULT_CHURCH_CONFIG,
+      givingAccountName: '  MCC Athinilam  ',
+      givingBankName: 'SBI',
+      givingAccountNumber: '1234567890',
+      givingIfsc: 'SBIN0001234',
+      givingUpiId: 'mcc@sbi',
+    },
+    'Mccathinilam1987@gmail.com'
+  );
+  assert.equal(clampedGiving.givingAccountName, 'MCC Athinilam');
+  assert.equal(clampedGiving.givingBankName, 'SBI');
+  assert.equal(clampedGiving.givingAccountNumber, '1234567890');
+  assert.equal(clampedGiving.givingIfsc, 'SBIN0001234');
+  assert.equal(clampedGiving.givingUpiId, 'mcc@sbi');
 });

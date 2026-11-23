@@ -49,7 +49,9 @@ service cloud.firestore {
         && data.keys().hasOnly([
           'churchName', 'shortName', 'malayalamName', 'motto', 'denomination',
           'foundedYear', 'phone', 'secondaryPhone', 'email', 'address',
-          'mapsQuery', 'livestreamSchedule', 'givingNote', 'heroTitlePrefix',
+          'mapsQuery', 'livestreamSchedule', 'givingNote',
+          'givingAccountName', 'givingBankName', 'givingAccountNumber', 'givingIfsc', 'givingUpiId',
+          'heroTitlePrefix',
           'heroTitleItalic', 'heroSubtitle', 'welcomeHeading', 'welcomeBody',
           'connectBody', 'directoryPrivacyEnabled', 'directoryPasscodeHash',
           'services', 'events', 'groups', 'resources', 'clergy',
@@ -70,6 +72,11 @@ service cloud.firestore {
         && (!('mapsQuery' in data) || (data.mapsQuery is string && data.mapsQuery.size() <= 320))
         && (!('livestreamSchedule' in data) || (data.livestreamSchedule is string && data.livestreamSchedule.size() <= 160))
         && (!('givingNote' in data) || (data.givingNote is string && data.givingNote.size() <= 600))
+        && (!('givingAccountName' in data) || (data.givingAccountName is string && data.givingAccountName.size() <= 140))
+        && (!('givingBankName' in data) || (data.givingBankName is string && data.givingBankName.size() <= 140))
+        && (!('givingAccountNumber' in data) || (data.givingAccountNumber is string && data.givingAccountNumber.size() <= 60))
+        && (!('givingIfsc' in data) || (data.givingIfsc is string && data.givingIfsc.size() <= 32))
+        && (!('givingUpiId' in data) || (data.givingUpiId is string && data.givingUpiId.size() <= 120))
         && (!('heroTitlePrefix' in data) || (data.heroTitlePrefix is string && data.heroTitlePrefix.size() <= 120))
         && (!('heroTitleItalic' in data) || (data.heroTitleItalic is string && data.heroTitleItalic.size() <= 80))
         && (!('heroSubtitle' in data) || (data.heroSubtitle is string && data.heroSubtitle.size() <= 500))

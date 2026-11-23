@@ -204,7 +204,6 @@ export default function App() {
         <CommitteeSection
           committeeMembers={church.committeeMembers}
           churchName={church.churchName}
-          onEditCommittee={() => openCustomize('committee')}
         />
 
         <EventsSection
@@ -242,14 +241,16 @@ export default function App() {
         onOpenLocation={() => setInfoModalMode({ kind: 'location' })}
       />
 
-      <VisitModal
-        isOpen={visitModalOpen}
-        initialTab={visitModalTab}
-        preselectedServiceId={preselectedServiceId}
-        initialNote={visitInitialNote}
-        church={church}
-        onClose={() => setVisitModalOpen(false)}
-      />
+      {visitModalOpen && (
+        <VisitModal
+          isOpen={visitModalOpen}
+          initialTab={visitModalTab}
+          preselectedServiceId={preselectedServiceId}
+          initialNote={visitInitialNote}
+          church={church}
+          onClose={() => setVisitModalOpen(false)}
+        />
+      )}
 
       <MediaModal
         mode={infoModalMode}
