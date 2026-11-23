@@ -11,11 +11,14 @@ import {
   RefreshCw,
   Check,
   Lock,
+  ArrowUp,
+  ArrowDown,
 } from 'lucide-react';
 import { type User } from 'firebase/auth';
 import {
   ChurchConfig,
   ChurchEvent,
+  CommitteeMember,
   PrayerSubmissionRecord,
   ServiceTime,
   SubscriberRecord,
@@ -34,8 +37,17 @@ import {
   markInboxItemReviewed,
 } from '../services/churchService';
 
+export type CustomizeEditorTab =
+  | 'inbox'
+  | 'identity'
+  | 'services'
+  | 'committee'
+  | 'events'
+  | 'contact';
+
 interface CustomizeDrawerProps {
   isOpen: boolean;
+  initialTab?: CustomizeEditorTab;
   church: ChurchConfig;
   currentUser: User | null;
   onSave: (updated: ChurchConfig) => Promise<{ publishedGlobally: boolean }>;
@@ -43,10 +55,9 @@ interface CustomizeDrawerProps {
   onClose: () => void;
 }
 
-type EditorTab = 'inbox' | 'identity' | 'services' | 'events' | 'contact';
-
 export const CustomizeDrawer: React.FC<CustomizeDrawerProps> = ({
   isOpen,
+  initialTab = 'inbox',
   church,
   currentUser,
   onSave,
@@ -54,7 +65,7 @@ export const CustomizeDrawer: React.FC<CustomizeDrawerProps> = ({
   onClose,
 }) => {
   const [draft, setDraft] = useState<ChurchConfig>(church);
-  const [tab, setTab] = useState<EditorTab>('inbox');
+  const [tab, setTab] = useState<CustomizeEditorTab>(initialTab);
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [savedMessage, setSavedMessage] = useState('');
   const [saving, setSaving] = useState(false);
@@ -91,6 +102,7 @@ export const CustomizeDrawer: React.FC<CustomizeDrawerProps> = ({
   useEffect(() => {
     if (isOpen) {
       setDraft(church);
+      setTab(initialTab);
       setErrors({});
       setSavedMessage('');
       setNewPasscode('');
@@ -99,7 +111,7 @@ export const CustomizeDrawer: React.FC<CustomizeDrawerProps> = ({
         void loadInbox();
       }
     }
-  }, [isOpen, church, isAdmin, loadInbox]);
+  }, [isOpen, initialTab, church, isAdmin, loadInbox]);
 
   useEffect(() => {
     if (!isOpen) return;
@@ -156,6 +168,18 @@ export const CustomizeDrawer: React.FC<CustomizeDrawerProps> = ({
       return;
     }
 
+    const hasIncompleteCommitteeMember = draft.committeeMembers.some(
+      (member) => !member.name.trim() || !member.role.trim()
+    );
+    if (hasIncompleteCommitteeMember) {
+      setErrors({
+        committee:
+          'Each committee member must have both a Name and Role/Position.',
+      });
+      setTab('committee');
+      return;
+    }
+
     setSaving(true);
     let nextPasscodeHash = draft.directoryPasscodeHash;
     if (newPasscode.trim().length > 0) {
@@ -170,6 +194,14 @@ export const CustomizeDrawer: React.FC<CustomizeDrawerProps> = ({
 
     const updated: ChurchConfig = {
       ...draft,
+      committeeMembers: draft.committeeMembers.map((member) => ({
+        ...member,
+        name: member.name.trim(),
+        nameMalayalam: member.nameMalayalam?.trim() || '',
+        role: member.role.trim(),
+        term: member.term?.trim() || '',
+        phone: member.phone?.trim() || '',
+      })),
       directoryPasscodeHash: nextPasscodeHash,
       shortInitials: deriveInitials(draft.churchName),
     };
@@ -219,6 +251,37 @@ export const CustomizeDrawer: React.FC<CustomizeDrawerProps> = ({
       rsvpCount: 0,
     };
     setDraft({ ...draft, events: [...draft.events, next] });
+  };
+
+  const handleAddCommitteeMember = () => {
+    const next: CommitteeMember = {
+      id: `cm-${Date.now()}`,
+      name: '',
+      nameMalayalam: '',
+      role: 'Committee Member',
+      term: '2026 – 2027',
+      phone: '',
+    };
+    setDraft({
+      ...draft,
+      committeeMembers: [...draft.committeeMembers, next],
+    });
+  };
+
+  const handleMoveCommitteeMember = (index: number, direction: -1 | 1) => {
+    const target = index + direction;
+    if (target < 0 || target >= draft.committeeMembers.length) return;
+    const copy = [...draft.committeeMembers];
+    const [moved] = copy.splice(index, 1);
+    copy.splice(target, 0, moved);
+    setDraft({ ...draft, committeeMembers: copy });
+  };
+
+  const handleRemoveCommitteeMember = (id: string) => {
+    setDraft({
+      ...draft,
+      committeeMembers: draft.committeeMembers.filter((m) => m.id !== id),
+    });
   };
 
   const handleExportJson = () => {
@@ -316,6 +379,10 @@ export const CustomizeDrawer: React.FC<CustomizeDrawerProps> = ({
                 { id: 'inbox', label: 'Submissions Inbox' },
                 { id: 'identity', label: 'Identity & Copy' },
                 { id: 'services', label: `Services (${draft.services.length})` },
+                {
+                  id: 'committee',
+                  label: `Committee (${draft.committeeMembers.length})`,
+                },
                 { id: 'events', label: `Events (${draft.events.length})` },
                 { id: 'contact', label: 'Contact & Privacy' },
               ] as const
@@ -765,6 +832,206 @@ export const CustomizeDrawer: React.FC<CustomizeDrawerProps> = ({
                     </div>
                   ))}
                 </div>
+              </div>
+            )}
+
+            {tab === 'committee' && (
+              <div className="space-y-4">
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                  <p className="text-sm text-[#4A433E]">
+                    Manage Church Committee Members shown below Pastoral Leadership.
+                  </p>
+                  <button
+                    type="button"
+                    onClick={handleAddCommitteeMember}
+                    className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-semibold uppercase tracking-[0.1em] text-white bg-[#A07850] hover:bg-[#85613E] rounded-full cursor-pointer shrink-0"
+                  >
+                    <Plus className="w-3.5 h-3.5" aria-hidden="true" />
+                    <span>Add Member</span>
+                  </button>
+                </div>
+
+                {errors.committee && (
+                  <p className="text-xs text-red-700 bg-red-50 border border-red-200 px-3 py-2">
+                    {errors.committee}
+                  </p>
+                )}
+
+                {draft.committeeMembers.length === 0 ? (
+                  <div className="p-6 border border-[#E5DFD6] bg-[#F7F5F1] text-center space-y-2">
+                    <p className="text-sm text-[#4A433E]">
+                      No committee members in this list yet. Click Add Member to create one.
+                    </p>
+                  </div>
+                ) : (
+                  <div className="space-y-4">
+                    {draft.committeeMembers.map((member, idx) => (
+                      <div
+                        key={member.id}
+                        className="p-4 border border-[#E5DFD6] bg-[#F7F5F1] space-y-3"
+                      >
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="text-xs font-semibold uppercase tracking-[0.14em] text-[#85613E]">
+                            Member {idx + 1}
+                          </span>
+                          <div className="flex items-center gap-2">
+                            <button
+                              type="button"
+                              onClick={() => handleMoveCommitteeMember(idx, -1)}
+                              disabled={idx === 0}
+                              aria-label={`Move committee member ${idx + 1} up`}
+                              className="p-1 text-[#6D635B] hover:text-[#231F1D] disabled:opacity-35 cursor-pointer"
+                            >
+                              <ArrowUp className="w-3.5 h-3.5" />
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => handleMoveCommitteeMember(idx, 1)}
+                              disabled={idx === draft.committeeMembers.length - 1}
+                              aria-label={`Move committee member ${idx + 1} down`}
+                              className="p-1 text-[#6D635B] hover:text-[#231F1D] disabled:opacity-35 cursor-pointer"
+                            >
+                              <ArrowDown className="w-3.5 h-3.5" />
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => handleRemoveCommitteeMember(member.id)}
+                              aria-label={`Remove ${member.name || `member ${idx + 1}`}`}
+                              className="text-xs text-red-700 hover:text-red-900 inline-flex items-center gap-1 ml-2 cursor-pointer"
+                            >
+                              <Trash2 className="w-3.5 h-3.5" />
+                              <span>Remove</span>
+                            </button>
+                          </div>
+                        </div>
+
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                          <div>
+                            <label
+                              htmlFor={`cm-name-${member.id}`}
+                              className="block text-[11px] font-semibold text-[#4A433E] mb-1"
+                            >
+                              Name (English) *
+                            </label>
+                            <input
+                              id={`cm-name-${member.id}`}
+                              type="text"
+                              value={member.name}
+                              placeholder="e.g., Br. George Kunnath"
+                              onChange={(e) => {
+                                const updated = draft.committeeMembers.map((item) =>
+                                  item.id === member.id
+                                    ? { ...item, name: e.target.value }
+                                    : item
+                                );
+                                setDraft({ ...draft, committeeMembers: updated });
+                              }}
+                              className="w-full px-3 py-2 text-sm bg-white border border-[#D4C9BA]"
+                            />
+                          </div>
+
+                          <div>
+                            <label
+                              htmlFor={`cm-ml-${member.id}`}
+                              className="block text-[11px] font-semibold text-[#4A433E] mb-1"
+                            >
+                              Malayalam Name (Optional)
+                            </label>
+                            <input
+                              id={`cm-ml-${member.id}`}
+                              type="text"
+                              value={member.nameMalayalam || ''}
+                              placeholder="e.g., ജോർജ്ജ് കുന്നത്ത്"
+                              onChange={(e) => {
+                                const updated = draft.committeeMembers.map((item) =>
+                                  item.id === member.id
+                                    ? { ...item, nameMalayalam: e.target.value }
+                                    : item
+                                );
+                                setDraft({ ...draft, committeeMembers: updated });
+                              }}
+                              className="w-full px-3 py-2 text-sm bg-white border border-[#D4C9BA]"
+                            />
+                          </div>
+                        </div>
+
+                        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                          <div>
+                            <label
+                              htmlFor={`cm-role-${member.id}`}
+                              className="block text-[11px] font-semibold text-[#4A433E] mb-1"
+                            >
+                              Role / Position *
+                            </label>
+                            <input
+                              id={`cm-role-${member.id}`}
+                              type="text"
+                              value={member.role}
+                              placeholder="e.g., Secretary"
+                              onChange={(e) => {
+                                const updated = draft.committeeMembers.map((item) =>
+                                  item.id === member.id
+                                    ? { ...item, role: e.target.value }
+                                    : item
+                                );
+                                setDraft({ ...draft, committeeMembers: updated });
+                              }}
+                              className="w-full px-3 py-2 text-sm bg-white border border-[#D4C9BA]"
+                            />
+                          </div>
+
+                          <div>
+                            <label
+                              htmlFor={`cm-term-${member.id}`}
+                              className="block text-[11px] font-semibold text-[#4A433E] mb-1"
+                            >
+                              Term (Optional)
+                            </label>
+                            <input
+                              id={`cm-term-${member.id}`}
+                              type="text"
+                              value={member.term || ''}
+                              placeholder="e.g., 2026 – 2027"
+                              onChange={(e) => {
+                                const updated = draft.committeeMembers.map((item) =>
+                                  item.id === member.id
+                                    ? { ...item, term: e.target.value }
+                                    : item
+                                );
+                                setDraft({ ...draft, committeeMembers: updated });
+                              }}
+                              className="w-full px-3 py-2 text-sm bg-white border border-[#D4C9BA]"
+                            />
+                          </div>
+
+                          <div>
+                            <label
+                              htmlFor={`cm-phone-${member.id}`}
+                              className="block text-[11px] font-semibold text-[#4A433E] mb-1"
+                            >
+                              Contact Number (Optional)
+                            </label>
+                            <input
+                              id={`cm-phone-${member.id}`}
+                              type="text"
+                              value={member.phone || ''}
+                              placeholder="Optional phone"
+                              onChange={(e) => {
+                                const updated = draft.committeeMembers.map((item) =>
+                                  item.id === member.id
+                                    ? { ...item, phone: e.target.value }
+                                    : item
+                                );
+                                setDraft({ ...draft, committeeMembers: updated });
+                              }}
+                              className="w-full px-3 py-2 text-sm bg-white border border-[#D4C9BA]"
+                            />
+                          </div>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                )}
               </div>
             )}
 

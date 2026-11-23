@@ -31,6 +31,7 @@
         "groups": { "type": "array" },
         "resources": { "type": "array" },
         "clergy": { "type": "array" },
+        "committeeMembers": { "type": "array" },
         "updatedBy": { "type": "string", "maxLength": 128 },
         "updatedAt": { "type": "string", "format": "date-time" }
       },

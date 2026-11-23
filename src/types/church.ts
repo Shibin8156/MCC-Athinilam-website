@@ -50,6 +50,15 @@ export interface ClergyMember {
   bio: string;
 }
 
+export interface CommitteeMember {
+  id: string;
+  name: string;
+  nameMalayalam?: string;
+  role: string;
+  term?: string;
+  phone?: string;
+}
+
 export interface FamilyMember {
   id: number;
   nameMalayalam: string;
@@ -90,6 +99,7 @@ export interface ChurchConfig {
   resources: MediaResource[];
   groups: MinistryGroup[];
   clergy: ClergyMember[];
+  committeeMembers: CommitteeMember[];
   families: FamilyMember[];
   directoryPrivacyEnabled?: boolean;
   directoryPasscodeHash?: string;

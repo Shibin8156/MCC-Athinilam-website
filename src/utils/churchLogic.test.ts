@@ -239,4 +239,34 @@ test('member passcode hashing/verification, admin allowlist, and Firestore paylo
   assert.equal(clamped.directoryPrivacyEnabled, true);
   assert.equal(clamped.directoryPasscodeHash.length, 64);
   assert.equal('families' in clamped, false);
+  assert.ok(Array.isArray(clamped.committeeMembers));
+  assert.equal(clamped.committeeMembers.length, DEFAULT_CHURCH_CONFIG.committeeMembers.length);
+  assert.equal(clamped.committeeMembers[0].name, 'Pr. Jose CM');
+  assert.equal(clamped.committeeMembers[0].role, 'President');
+});
+
+test('committeeMembers merges custom lists cleanly and falls back to defaults when omitted', () => {
+  assert.ok(DEFAULT_CHURCH_CONFIG.committeeMembers.length >= 5);
+  assert.equal(DEFAULT_CHURCH_CONFIG.committeeMembers[0].name, 'Pr. Jose CM');
+
+  const fallback = mergeChurchConfig({ churchName: 'MCC Athinilam' });
+  assert.equal(fallback.committeeMembers.length, DEFAULT_CHURCH_CONFIG.committeeMembers.length);
+
+  const custom = mergeChurchConfig({
+    committeeMembers: [
+      {
+        id: 'cm-1',
+        name: 'Pr. Jose CM',
+        nameMalayalam: 'പാസ്റ്റർ ജോസ് സി.എം',
+        role: 'President',
+        term: '2026 – 2028',
+        phone: '9446891508',
+      },
+    ],
+  });
+  assert.equal(custom.committeeMembers.length, 1);
+  assert.equal(custom.committeeMembers[0].term, '2026 – 2028');
+
+  const cleared = mergeChurchConfig({ committeeMembers: [] });
+  assert.equal(cleared.committeeMembers.length, 0);
 });

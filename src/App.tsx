@@ -19,13 +19,14 @@ import { WelcomeSection } from './components/WelcomeSection';
 import { ServiceTimesSection } from './components/ServiceTimesSection';
 import { GroupsSection } from './components/GroupsSection';
 import { PastorSection } from './components/PastorSection';
+import { CommitteeSection } from './components/CommitteeSection';
 import { DirectorySection } from './components/DirectorySection';
 import { EventsSection } from './components/EventsSection';
 import { ResourcesSection } from './components/ResourcesSection';
 import { NewsletterFooter } from './components/NewsletterFooter';
 import { VisitModal, VisitModalTab } from './components/VisitModal';
 import { InfoModalMode, MediaModal } from './components/MediaModal';
-import { CustomizeDrawer } from './components/CustomizeDrawer';
+import { CustomizeDrawer, CustomizeEditorTab } from './components/CustomizeDrawer';
 
 export default function App() {
   const [church, setChurch] = useState<ChurchConfig>(() => {
@@ -62,6 +63,13 @@ export default function App() {
 
   const [infoModalMode, setInfoModalMode] = useState<InfoModalMode>(null);
   const [customizeOpen, setCustomizeOpen] = useState(false);
+  const [customizeInitialTab, setCustomizeInitialTab] =
+    useState<CustomizeEditorTab>('inbox');
+
+  const openCustomize = (tab: CustomizeEditorTab = 'inbox') => {
+    setCustomizeInitialTab(tab);
+    setCustomizeOpen(true);
+  };
 
   // Listen to Firebase Auth and Cloud Firestore Public Church Settings
   useEffect(() => {
@@ -157,7 +165,6 @@ export default function App() {
           church={church}
           onPlanVisit={() => openVisitModal('visit')}
           onWatchOnline={() => setInfoModalMode({ kind: 'livestream' })}
-          onOpenLocation={() => setInfoModalMode({ kind: 'location' })}
         />
 
         <WelcomeSection
@@ -194,11 +201,17 @@ export default function App() {
           />
         )}
 
+        <CommitteeSection
+          committeeMembers={church.committeeMembers}
+          churchName={church.churchName}
+          onEditCommittee={() => openCustomize('committee')}
+        />
+
         <EventsSection
           events={church.events}
           rsvpedEventIds={rsvpedEventIds}
           onToggleRsvp={handleToggleRsvp}
-          onAddEventClick={() => setCustomizeOpen(true)}
+          onAddEventClick={() => openCustomize('events')}
         />
 
         <ResourcesSection
@@ -223,7 +236,7 @@ export default function App() {
 
       <NewsletterFooter
         church={church}
-        onOpenCustomize={() => setCustomizeOpen(true)}
+        onOpenCustomize={() => openCustomize('inbox')}
         onOpenGiving={() => openVisitModal('giving')}
         onOpenVisit={() => openVisitModal('visit')}
         onOpenLocation={() => setInfoModalMode({ kind: 'location' })}
@@ -247,6 +260,7 @@ export default function App() {
 
       <CustomizeDrawer
         isOpen={customizeOpen}
+        initialTab={customizeInitialTab}
         church={church}
         currentUser={currentUser}
         onSave={handleSaveChurch}

@@ -53,7 +53,7 @@ service cloud.firestore {
           'heroTitleItalic', 'heroSubtitle', 'welcomeHeading', 'welcomeBody',
           'connectBody', 'directoryPrivacyEnabled', 'directoryPasscodeHash',
           'services', 'events', 'groups', 'resources', 'clergy',
-          'updatedBy', 'updatedAt'
+          'committeeMembers', 'updatedBy', 'updatedAt'
         ])
         && data.churchName is string && data.churchName.size() >= 2 && data.churchName.size() <= 160
         && data.email is string && data.email.size() >= 5 && data.email.size() <= 160
@@ -81,6 +81,7 @@ service cloud.firestore {
         && (!('groups' in data) || isBoundedMapList(data.groups, 20))
         && (!('resources' in data) || isBoundedMapList(data.resources, 20))
         && (!('clergy' in data) || isBoundedMapList(data.clergy, 10))
+        && (!('committeeMembers' in data) || isBoundedMapList(data.committeeMembers, 30))
         && (!('updatedBy' in data) || (data.updatedBy is string && data.updatedBy.size() <= 128))
         && data.updatedAt is timestamp;
     }

@@ -206,6 +206,9 @@ export function mergeChurchConfig(raw: unknown): ChurchConfig {
       Array.isArray(obj.clergy) && obj.clergy.length > 0
         ? obj.clergy
         : DEFAULT_CHURCH_CONFIG.clergy,
+    committeeMembers: Array.isArray(obj.committeeMembers)
+      ? obj.committeeMembers
+      : DEFAULT_CHURCH_CONFIG.committeeMembers,
     families:
       Array.isArray(obj.families) && obj.families.length > 0
         ? obj.families
@@ -294,6 +297,24 @@ export function clampChurchSettingsPayload(
     groups: config.groups.slice(0, 20),
     resources: config.resources.slice(0, 20),
     clergy: config.clergy.slice(0, 10),
+    committeeMembers: (config.committeeMembers ?? [])
+      .slice(0, 30)
+      .map((member, index) => {
+        const name = clampString(member.name, 120);
+        const nameMalayalam = clampString(member.nameMalayalam, 120);
+        const role = clampString(member.role, 100);
+        const term = clampString(member.term, 60);
+        const phone = clampString(member.phone, 40);
+        return {
+          id: clampString(member.id, 80) || `cm-${index + 1}`,
+          name,
+          ...(nameMalayalam ? { nameMalayalam } : {}),
+          role,
+          ...(term ? { term } : {}),
+          ...(phone ? { phone } : {}),
+        };
+      })
+      .filter((m) => m.name.length > 0 || m.role.length > 0),
     updatedBy: clampString(updatedBy, 128),
   };
 }

@@ -6,14 +6,12 @@ interface HeroSectionProps {
   church: ChurchConfig;
   onPlanVisit: () => void;
   onWatchOnline: () => void;
-  onOpenLocation: () => void;
 }
 
 export const HeroSection: React.FC<HeroSectionProps> = ({
   church,
   onPlanVisit,
   onWatchOnline,
-  onOpenLocation,
 }) => {
   const sundayWorship = church.services[0]?.time || '8:30 AM – 11:30 AM';
   const sundaySchool = church.services[1]?.time || '11:45 AM – 12:30 PM';
@@ -99,16 +97,6 @@ export const HeroSection: React.FC<HeroSectionProps> = ({
             <span>
               <strong className="font-semibold text-[#231F1D]">Pastor:</strong> Pr. Jose CM ({church.phone})
             </span>
-            <span aria-hidden="true" className="hidden sm:inline text-[#B8AA99]">
-              ·
-            </span>
-            <button
-              type="button"
-              onClick={onOpenLocation}
-              className="font-semibold text-[#85613E] hover:text-[#231F1D] underline underline-offset-4 decoration-[#C7B9A5] transition-colors cursor-pointer"
-            >
-              Athinilam, Kerala (Map)
-            </button>
           </div>
         </div>
       </div>

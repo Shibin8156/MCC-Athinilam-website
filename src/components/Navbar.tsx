@@ -14,6 +14,7 @@ interface NavbarProps {
 const NAV_LINKS = [
   { label: 'About', href: '#about' },
   { label: 'Worship', href: '#services' },
+  { label: 'Committee', href: '#committee' },
   { label: 'Directory', href: '#directory' },
   { label: 'Events', href: '#events' },
   { label: 'Media', href: '#media' },

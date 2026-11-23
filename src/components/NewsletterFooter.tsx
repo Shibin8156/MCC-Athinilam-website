@@ -279,19 +279,20 @@ export const NewsletterFooter: React.FC<NewsletterFooterProps> = ({
               <button
                 type="button"
                 onClick={onOpenGiving}
-                className="inline-flex items-center gap-2 text-xs font-medium text-white/85 hover:text-[#D4B48E] transition-colors py-1 cursor-pointer"
+                className="inline-flex items-center gap-2 h-[40px] w-[141.6px] text-[13px] leading-[17px] font-medium text-white/85 hover:text-[#D4B48E] transition-colors whitespace-nowrap cursor-pointer"
               >
-                <HeartHandshake className="w-4 h-4 text-[#D4B48E]" aria-hidden="true" />
+                <HeartHandshake className="w-[21px] h-[24px] text-[#D4B48E] shrink-0" aria-hidden="true" />
                 <span>Tithes & Offerings</span>
               </button>
 
               <button
                 type="button"
                 onClick={onOpenCustomize}
-                className="inline-flex items-center gap-2 px-5 py-2 text-xs font-semibold uppercase tracking-[0.12em] text-[#D4B48E] border border-[#A07850]/60 hover:bg-[#A07850] hover:text-white rounded-full transition-colors whitespace-nowrap cursor-pointer"
+                aria-label="Edit Church Info"
+                title="Edit Church Info"
+                className="inline-flex items-center justify-center w-10 h-10 text-[#D4B48E] border border-[#A07850]/60 hover:bg-[#A07850] hover:text-white rounded-full transition-colors cursor-pointer"
               >
-                <SlidersHorizontal className="w-3.5 h-3.5" aria-hidden="true" />
-                <span>Edit Church Info</span>
+                <SlidersHorizontal className="w-4 h-4" aria-hidden="true" />
               </button>
             </div>
           </div>
@@ -300,12 +301,15 @@ export const NewsletterFooter: React.FC<NewsletterFooterProps> = ({
             <p>
               © {new Date().getFullYear()} {church.churchName} ({church.shortName}). Established {church.foundedYear}.
             </p>
-            <div className="flex items-center gap-6">
+            <div className="flex flex-wrap items-center justify-center gap-6">
               <a href="#about" className="hover:text-white transition-colors">
                 About
               </a>
               <a href="#services" className="hover:text-white transition-colors">
                 Worship
+              </a>
+              <a href="#committee" className="hover:text-white transition-colors">
+                Committee
               </a>
               <a href="#directory" className="hover:text-white transition-colors">
                 Directory
