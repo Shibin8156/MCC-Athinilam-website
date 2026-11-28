@@ -10,7 +10,11 @@ import {
 } from 'lucide-react';
 import { ChurchConfig } from '../types/church';
 import { CHURCH_IMAGES } from '../data/defaultChurch';
-import { isValidEmail, resolveChurchMapsUrl } from '../utils/churchLogic';
+import {
+  getSubmissionCooldownRemainingSeconds,
+  isValidEmail,
+  resolveChurchMapsUrl,
+} from '../utils/churchLogic';
 import { ChurchCrest } from './ChurchCrest';
 import { submitNewsletterSubscription } from '../services/churchService';
 
@@ -35,6 +39,8 @@ export const NewsletterFooter: React.FC<NewsletterFooterProps> = ({
   const [subscribedEmail, setSubscribedEmail] = useState('');
   const [deliveryNote, setDeliveryNote] = useState('');
   const [copiedLocation, setCopiedLocation] = useState(false);
+  const [honeypot, setHoneypot] = useState('');
+  const [lastSubmittedMs, setLastSubmittedMs] = useState<number>(0);
 
   const directMapsUrl = resolveChurchMapsUrl(church.mapsQuery, church.address);
 
@@ -50,6 +56,15 @@ export const NewsletterFooter: React.FC<NewsletterFooterProps> = ({
 
   const handleSubscribe = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (honeypot.trim()) {
+      setSubscribedEmail(email.trim() || 'subscriber');
+      return;
+    }
+    const cooldown = getSubmissionCooldownRemainingSeconds(lastSubmittedMs);
+    if (cooldown > 0) {
+      setError(`Please wait ${cooldown} second${cooldown === 1 ? '' : 's'} before subscribing again.`);
+      return;
+    }
     if (!isValidEmail(email)) {
       setError('Please enter a valid email address.');
       return;
@@ -59,6 +74,7 @@ export const NewsletterFooter: React.FC<NewsletterFooterProps> = ({
     const cleanEmail = email.trim();
     try {
       const result = await submitNewsletterSubscription(church.email, cleanEmail);
+      setLastSubmittedMs(Date.now());
       setSubscribedEmail(cleanEmail);
       setDeliveryNote(
         result.emailed
@@ -118,6 +134,17 @@ export const NewsletterFooter: React.FC<NewsletterFooterProps> = ({
               </div>
             ) : (
               <form onSubmit={handleSubscribe} noValidate className="space-y-2.5">
+                <div className="sr-only" aria-hidden="true">
+                  <label htmlFor="newsletter-company">Company</label>
+                  <input
+                    id="newsletter-company"
+                    type="text"
+                    tabIndex={-1}
+                    autoComplete="off"
+                    value={honeypot}
+                    onChange={(e) => setHoneypot(e.target.value)}
+                  />
+                </div>
                 <label htmlFor="newsletter-email" className="sr-only">
                   Email Address
                 </label>

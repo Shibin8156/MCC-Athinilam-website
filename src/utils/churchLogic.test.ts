@@ -4,7 +4,6 @@ import {
   buildGoogleCalendarUrl,
   buildIcsContent,
   clampChurchSettingsPayload,
-  DEFAULT_MEMBER_PASSCODE,
   DEFAULT_MEMBER_PASSCODE_HASH,
   deriveInitials,
   filterAndSortEvents,
@@ -12,11 +11,17 @@ import {
   filterGroups,
   formatDisplayDate,
   getEventIcsFilename,
+  getPasscodeLockoutRemainingSeconds,
+  getSubmissionCooldownRemainingSeconds,
   hashPasscode,
   isAuthorizedAdminEmail,
   isValidEmail,
   mergeChurchConfig,
   parseEventTimeWindow,
+  PASSCODE_LOCKOUT_MS,
+  PASSCODE_MAX_ATTEMPTS,
+  recordPasscodeAttemptFailure,
+  SUBMISSION_COOLDOWN_MS,
   validateChurchProfilePatch,
   validatePrayerRequest,
   validateVisitForm,
@@ -226,7 +231,8 @@ test('resolveChurchMapsUrl upgrades legacy goo.gl mobile links and normalizes ma
 });
 
 test('member passcode hashing/verification, admin allowlist, and Firestore payload clamping work accurately', async () => {
-  const computedDefault = await hashPasscode(DEFAULT_MEMBER_PASSCODE);
+  const testMemberPasscode = 'MCC1987';
+  const computedDefault = await hashPasscode(testMemberPasscode);
   assert.equal(computedDefault, DEFAULT_MEMBER_PASSCODE_HASH);
   assert.equal(await verifyMemberPasscode('MCC1987', DEFAULT_CHURCH_CONFIG.directoryPasscodeHash), true);
   assert.equal(await verifyMemberPasscode('wrongpass', DEFAULT_CHURCH_CONFIG.directoryPasscodeHash), false);
@@ -352,4 +358,92 @@ test('calendar helpers build accurate IST->UTC Google Calendar URLs and RFC 5545
 
   assert.equal(getEventIcsFilename(sundayWorship), 'sunday-worship-sunday-school.ics');
 });
+
+test('directory family spellings reflect requested Malayalam and English corrections', () => {
+  const findById = (id: number) =>
+    DEFAULT_CHURCH_CONFIG.families.find((f) => f.id === id);
+
+  assert.equal(findById(4)?.nameEnglish, 'Kuriakose Kakkanattu');
+  assert.equal(findById(26)?.nameEnglish, 'Babu Kakkanattu');
+  assert.equal(findById(20)?.nameEnglish, 'Sheena Thazhathekudi');
+  assert.equal(findById(27)?.nameEnglish, 'Saji Thazhathekudi');
+  assert.equal(findById(30)?.nameEnglish, 'Biju Thazhathekudi');
+  assert.equal(findById(25)?.nameMalayalam, 'ജോർജ്ജ് മൂലേക്കുടി');
+  assert.equal(findById(34)?.nameMalayalam, 'കുഞ്ഞമ്മ കോറുകാട്ടിൽ');
+});
+
+test('security hardening blocks untrusted URLs, enforces passcode lockout, and enforces form cooldowns', async () => {
+  const { resolveChurchMapsUrl, MCC_DIRECT_MAPS_URL } = await import('./churchLogic');
+
+  assert.equal(
+    resolveChurchMapsUrl('https://evil.example/phish', 'Athinilam, Kerala'),
+    'https://www.google.com/maps/search/?api=1&query=Athinilam%2C%20Kerala'
+  );
+  assert.equal(
+    resolveChurchMapsUrl('http://maps.google.com/?q=11.671218,76.177489'),
+    'https://maps.google.com/?q=11.671218%2C76.177489'
+  );
+  assert.equal(resolveChurchMapsUrl('https://evil.example/phish'), MCC_DIRECT_MAPS_URL);
+
+  const sanitized = mergeChurchConfig({
+    email: 'invalid-email',
+    logoUrl: 'javascript:alert(1)',
+    resources: [
+      {
+        ...DEFAULT_CHURCH_CONFIG.resources[0],
+        thumbnail: 'data:text/html,<script>alert(1)</script>',
+      },
+    ],
+    clergy: [
+      {
+        ...DEFAULT_CHURCH_CONFIG.clergy[0],
+        photoUrl: '//evil.example/avatar.png',
+      },
+    ],
+  });
+  assert.equal(sanitized.email, DEFAULT_CHURCH_CONFIG.email);
+  assert.equal(sanitized.logoUrl, DEFAULT_CHURCH_CONFIG.logoUrl);
+  assert.equal(sanitized.resources[0].thumbnail, DEFAULT_CHURCH_CONFIG.resources[0].thumbnail);
+  assert.equal(sanitized.clergy[0].photoUrl, DEFAULT_CHURCH_CONFIG.clergy[0].photoUrl);
+
+  const badDate = validateVisitForm({
+    name: 'Clara',
+    email: 'clara@example.com',
+    serviceId: 'svc-sunday-worship',
+    visitDate: 'next-sunday',
+    guests: '1',
+    childcareNeeded: false,
+    notes: '',
+    phone: '',
+  });
+  assert.equal(badDate.valid, false);
+  assert.ok(badDate.errors.visitDate);
+
+  const now = 1_700_000_000_000;
+  let attemptState = { failedCount: 0, lockedUntilMs: 0 };
+  for (let i = 0; i < PASSCODE_MAX_ATTEMPTS - 1; i++) {
+    attemptState = recordPasscodeAttemptFailure(attemptState, now + i * 1000);
+    assert.equal(getPasscodeLockoutRemainingSeconds(attemptState, now + i * 1000), 0);
+  }
+  attemptState = recordPasscodeAttemptFailure(attemptState, now + 5000);
+  assert.equal(attemptState.failedCount, PASSCODE_MAX_ATTEMPTS);
+  assert.equal(
+    getPasscodeLockoutRemainingSeconds(attemptState, now + 5000),
+    PASSCODE_LOCKOUT_MS / 1000
+  );
+  assert.equal(
+    getPasscodeLockoutRemainingSeconds(attemptState, now + 5000 + PASSCODE_LOCKOUT_MS),
+    0
+  );
+
+  assert.equal(
+    getSubmissionCooldownRemainingSeconds(now, now + 5000),
+    Math.ceil((SUBMISSION_COOLDOWN_MS - 5000) / 1000)
+  );
+  assert.equal(
+    getSubmissionCooldownRemainingSeconds(now, now + SUBMISSION_COOLDOWN_MS),
+    0
+  );
+});
+
 

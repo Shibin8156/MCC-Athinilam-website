@@ -5,6 +5,11 @@ import { CHURCH_IMAGES } from '../data/defaultChurch';
 import {
   DIRECTORY_UNLOCK_SESSION_KEY,
   filterFamilies,
+  getPasscodeLockoutRemainingSeconds,
+  PASSCODE_ATTEMPT_SESSION_KEY,
+  PASSCODE_MAX_ATTEMPTS,
+  PasscodeAttemptState,
+  recordPasscodeAttemptFailure,
   verifyMemberPasscode,
 } from '../utils/churchLogic';
 
@@ -44,6 +49,26 @@ export const DirectorySection: React.FC<DirectorySectionProps> = ({
   const [passcodeInput, setPasscodeInput] = useState('');
   const [passcodeError, setPasscodeError] = useState('');
   const [checkingPasscode, setCheckingPasscode] = useState(false);
+  const [attemptState, setAttemptState] = useState<PasscodeAttemptState>(() => {
+    try {
+      const saved = sessionStorage.getItem(PASSCODE_ATTEMPT_SESSION_KEY);
+      if (saved) {
+        const parsed = JSON.parse(saved) as Partial<PasscodeAttemptState>;
+        if (
+          typeof parsed.failedCount === 'number' &&
+          typeof parsed.lockedUntilMs === 'number'
+        ) {
+          return {
+            failedCount: parsed.failedCount,
+            lockedUntilMs: parsed.lockedUntilMs,
+          };
+        }
+      }
+    } catch {
+      // Ignore sessionStorage read restriction
+    }
+    return { failedCount: 0, lockedUntilMs: 0 };
+  });
 
   const contactsVisible = !privacyEnabled || isAdminSignedIn || sessionUnlocked;
 
@@ -52,8 +77,30 @@ export const DirectorySection: React.FC<DirectorySectionProps> = ({
   const isSearching = query.trim().length > 0 || roleFilter !== 'All';
   const displayed = isSearching || showAll ? filtered : filtered.slice(0, INITIAL_VISIBLE);
 
+  const persistAttemptState = (next: PasscodeAttemptState) => {
+    setAttemptState(next);
+    try {
+      if (next.failedCount === 0 && next.lockedUntilMs === 0) {
+        sessionStorage.removeItem(PASSCODE_ATTEMPT_SESSION_KEY);
+      } else {
+        sessionStorage.setItem(PASSCODE_ATTEMPT_SESSION_KEY, JSON.stringify(next));
+      }
+    } catch {
+      // Ignore sessionStorage restriction
+    }
+  };
+
   const handleUnlock = async (e: React.FormEvent) => {
     e.preventDefault();
+    const lockoutSeconds = getPasscodeLockoutRemainingSeconds(attemptState);
+    if (lockoutSeconds > 0) {
+      const mins = Math.ceil(lockoutSeconds / 60);
+      setPasscodeError(
+        `Too many incorrect attempts. Please wait about ${mins} minute${mins === 1 ? '' : 's'} before trying again.`
+      );
+      return;
+    }
+
     if (!passcodeInput.trim()) {
       setPasscodeError('Enter member passcode to view phone numbers.');
       return;
@@ -64,10 +111,23 @@ export const DirectorySection: React.FC<DirectorySectionProps> = ({
     setCheckingPasscode(false);
 
     if (!ok) {
-      setPasscodeError('Incorrect member passcode. Contact Pr. Jose CM if needed.');
+      const nextState = recordPasscodeAttemptFailure(attemptState);
+      persistAttemptState(nextState);
+      const lockedSecs = getPasscodeLockoutRemainingSeconds(nextState);
+      if (lockedSecs > 0) {
+        setPasscodeError(
+          `Too many incorrect attempts (${PASSCODE_MAX_ATTEMPTS} max). Please wait 5 minutes or contact Pr. Jose CM.`
+        );
+      } else {
+        const remaining = PASSCODE_MAX_ATTEMPTS - nextState.failedCount;
+        setPasscodeError(
+          `Incorrect member passcode (${remaining} attempt${remaining === 1 ? '' : 's'} remaining). Contact Pr. Jose CM if needed.`
+        );
+      }
       return;
     }
 
+    persistAttemptState({ failedCount: 0, lockedUntilMs: 0 });
     setSessionUnlocked(true);
     setPasscodeInput('');
     try {
@@ -172,6 +232,7 @@ export const DirectorySection: React.FC<DirectorySectionProps> = ({
                 <input
                   id="directory-passcode"
                   type="password"
+                  autoComplete="off"
                   value={passcodeInput}
                   onChange={(e) => {
                     setPasscodeInput(e.target.value);

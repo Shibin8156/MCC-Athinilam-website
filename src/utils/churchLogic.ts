@@ -11,8 +11,12 @@ import { DEFAULT_CHURCH_CONFIG } from '../data/defaultChurch';
 export const STORAGE_KEY = 'mcc_athinilam_website_config_v9';
 export const RSVP_STORAGE_KEY = 'mcc_athinilam_rsvps_v9';
 export const DIRECTORY_UNLOCK_SESSION_KEY = 'mcc_athinilam_dir_unlocked_v1';
+export const PASSCODE_ATTEMPT_SESSION_KEY = 'mcc_athinilam_pass_attempts_v1';
 
-export const DEFAULT_MEMBER_PASSCODE = 'MCC1987';
+export const PASSCODE_MAX_ATTEMPTS = 5;
+export const PASSCODE_LOCKOUT_MS = 5 * 60 * 1000;
+export const SUBMISSION_COOLDOWN_MS = 30 * 1000;
+
 export const DEFAULT_MEMBER_PASSCODE_HASH =
   '1635c59968e2f5ee23ab38e8251ec8480220a4314b87d5f75fa9f6931fe89410';
 
@@ -32,6 +36,16 @@ export const MCC_DIRECT_MAPS_URL =
 export const MCC_DIRECTIONS_MAPS_URL =
   'https://www.google.com/maps/dir/?api=1&destination=11.671218,76.177489';
 
+const TRUSTED_MAP_HOST_PATTERNS = [
+  /(^|\.)google\.com$/i,
+  /(^|\.)goo\.gl$/i,
+  /(^|\.)openstreetmap\.org$/i,
+];
+
+export function isTrustedMapHostname(hostname: string): boolean {
+  return TRUSTED_MAP_HOST_PATTERNS.some((pattern) => pattern.test(hostname));
+}
+
 export function resolveChurchMapsUrl(
   rawUrl?: string,
   fallbackAddress?: string
@@ -49,13 +63,40 @@ export function resolveChurchMapsUrl(
   if (/^https?:\/\//i.test(trimmed)) {
     try {
       const parsed = new URL(trimmed);
+      if (!isTrustedMapHostname(parsed.hostname)) {
+        return fallbackAddress?.trim()
+          ? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(fallbackAddress.trim())}`
+          : MCC_DIRECT_MAPS_URL;
+      }
+      parsed.protocol = 'https:';
       parsed.searchParams.delete('g_st');
       return parsed.toString();
     } catch {
-      return trimmed;
+      return MCC_DIRECT_MAPS_URL;
     }
   }
   return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(trimmed)}`;
+}
+
+export function sanitizeSafeAssetUrl(
+  rawUrl: unknown,
+  fallback: string
+): string {
+  if (typeof rawUrl !== 'string') return fallback;
+  const trimmed = rawUrl.trim();
+  if (!trimmed) return fallback;
+  if (trimmed.startsWith('/') && !trimmed.startsWith('//')) {
+    return trimmed;
+  }
+  try {
+    const parsed = new URL(trimmed);
+    if (parsed.protocol === 'https:') {
+      return parsed.toString();
+    }
+  } catch {
+    // Reject malformed URLs
+  }
+  return fallback;
 }
 
 export function isAuthorizedAdminEmail(email?: string | null): boolean {
@@ -93,24 +134,37 @@ export interface ValidationResult {
 
 export function isValidEmail(email: string): boolean {
   const trimmed = email.trim();
-  if (!trimmed) return false;
+  if (!trimmed || trimmed.length > 160) return false;
   return /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(trimmed);
 }
 
 export function validateVisitForm(data: VisitFormData): ValidationResult {
   const errors: Record<string, string> = {};
+  const cleanName = data.name.trim();
+  const cleanDate = data.visitDate.trim();
+  const cleanPhone = data.phone.trim();
+  const cleanNotes = data.notes.trim();
 
-  if (!data.name.trim()) {
-    errors.name = 'Please enter your full name.';
+  if (!cleanName || cleanName.length > 120) {
+    errors.name = 'Please enter your full name (1–120 characters).';
   }
   if (!isValidEmail(data.email)) {
     errors.email = 'Please enter a valid email address.';
   }
-  if (!data.serviceId.trim()) {
+  if (!data.serviceId.trim() || data.serviceId.trim().length > 80) {
     errors.serviceId = 'Please select a service time.';
   }
-  if (!data.visitDate.trim()) {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(cleanDate)) {
     errors.visitDate = 'Please choose an upcoming Sunday date.';
+  }
+  if (!/^\d{1,3}$/.test(data.guests.trim())) {
+    errors.guests = 'Please enter a valid number of guests (1–999).';
+  }
+  if (cleanPhone && cleanPhone.length > 40) {
+    errors.phone = 'Phone number must be 40 characters or fewer.';
+  }
+  if (cleanNotes.length > 1200) {
+    errors.notes = 'Notes must be 1,200 characters or fewer.';
   }
 
   return {
@@ -121,15 +175,17 @@ export function validateVisitForm(data: VisitFormData): ValidationResult {
 
 export function validatePrayerRequest(data: PrayerRequestData): ValidationResult {
   const errors: Record<string, string> = {};
+  const cleanName = data.name.trim();
+  const cleanText = data.requestText.trim();
 
-  if (!data.name.trim()) {
-    errors.name = 'Please share your name (or "Anonymous").';
+  if (!cleanName || cleanName.length > 120) {
+    errors.name = 'Please share your name (or "Anonymous", max 120 characters).';
   }
   if (data.email.trim() && !isValidEmail(data.email)) {
     errors.email = 'Please enter a valid email address or leave blank.';
   }
-  if (data.requestText.trim().length < 8) {
-    errors.requestText = 'Please share a brief note (at least 8 characters).';
+  if (cleanText.length < 8 || cleanText.length > 2000) {
+    errors.requestText = 'Please share a brief note (8–2,000 characters).';
   }
 
   return {
@@ -143,23 +199,70 @@ export function validateChurchProfilePatch(
 ): ValidationResult {
   const errors: Record<string, string> = {};
 
-  if (!patch.churchName.trim()) {
-    errors.churchName = 'Church name is required.';
+  if (patch.churchName.trim().length < 2 || patch.churchName.trim().length > 160) {
+    errors.churchName = 'Church name is required (2–160 characters).';
   }
   if (!isValidEmail(patch.email)) {
     errors.email = 'A valid church email address is required.';
   }
-  if (!patch.address.trim()) {
-    errors.address = 'Church street address is required.';
+  if (patch.address.trim().length < 3 || patch.address.trim().length > 240) {
+    errors.address = 'Church street address is required (3–240 characters).';
   }
-  if (!patch.phone.trim()) {
-    errors.phone = 'Church phone number is required.';
+  if (patch.phone.trim().length < 5 || patch.phone.trim().length > 40) {
+    errors.phone = 'Church phone number is required (5–40 characters).';
   }
 
   return {
     valid: Object.keys(errors).length === 0,
     errors,
   };
+}
+
+export interface PasscodeAttemptState {
+  failedCount: number;
+  lockedUntilMs: number;
+}
+
+export function getPasscodeLockoutRemainingSeconds(
+  state: PasscodeAttemptState,
+  nowMs: number = Date.now()
+): number {
+  if (!state.lockedUntilMs || state.lockedUntilMs <= nowMs) {
+    return 0;
+  }
+  return Math.ceil((state.lockedUntilMs - nowMs) / 1000);
+}
+
+export function recordPasscodeAttemptFailure(
+  state: PasscodeAttemptState,
+  nowMs: number = Date.now()
+): PasscodeAttemptState {
+  const activeLockout = state.lockedUntilMs > nowMs;
+  if (activeLockout) {
+    return state;
+  }
+  const nextCount = (state.lockedUntilMs > 0 && state.lockedUntilMs <= nowMs ? 0 : state.failedCount) + 1;
+  if (nextCount >= PASSCODE_MAX_ATTEMPTS) {
+    return {
+      failedCount: nextCount,
+      lockedUntilMs: nowMs + PASSCODE_LOCKOUT_MS,
+    };
+  }
+  return {
+    failedCount: nextCount,
+    lockedUntilMs: 0,
+  };
+}
+
+export function getSubmissionCooldownRemainingSeconds(
+  lastSubmittedAtMs: number | null | undefined,
+  nowMs: number = Date.now(),
+  cooldownMs: number = SUBMISSION_COOLDOWN_MS
+): number {
+  if (!lastSubmittedAtMs || lastSubmittedAtMs <= 0) return 0;
+  const elapsed = nowMs - lastSubmittedAtMs;
+  if (elapsed >= cooldownMs) return 0;
+  return Math.ceil((cooldownMs - elapsed) / 1000);
 }
 
 export function deriveInitials(churchName: string): string {
@@ -182,9 +285,24 @@ export function mergeChurchConfig(raw: unknown): ChurchConfig {
     typeof obj.address === 'string' && obj.address.trim()
       ? obj.address
       : DEFAULT_CHURCH_CONFIG.address;
+  const resolvedEmail =
+    typeof obj.email === 'string' && isValidEmail(obj.email)
+      ? obj.email.trim()
+      : DEFAULT_CHURCH_CONFIG.email;
+  const rawResources =
+    Array.isArray(obj.resources) && obj.resources.length > 0
+      ? obj.resources
+      : DEFAULT_CHURCH_CONFIG.resources;
+  const rawClergy =
+    Array.isArray(obj.clergy) && obj.clergy.length > 0
+      ? obj.clergy
+      : DEFAULT_CHURCH_CONFIG.clergy;
+
   return {
     ...DEFAULT_CHURCH_CONFIG,
     ...obj,
+    email: resolvedEmail,
+    logoUrl: sanitizeSafeAssetUrl(obj.logoUrl, DEFAULT_CHURCH_CONFIG.logoUrl ?? ''),
     mapsQuery: resolveChurchMapsUrl(
       typeof obj.mapsQuery === 'string' ? obj.mapsQuery : undefined,
       resolvedAddress
@@ -194,18 +312,27 @@ export function mergeChurchConfig(raw: unknown): ChurchConfig {
         ? obj.services
         : DEFAULT_CHURCH_CONFIG.services,
     events: Array.isArray(obj.events) ? obj.events : DEFAULT_CHURCH_CONFIG.events,
-    resources:
-      Array.isArray(obj.resources) && obj.resources.length > 0
-        ? obj.resources
-        : DEFAULT_CHURCH_CONFIG.resources,
+    resources: rawResources.map((res, idx) => ({
+      ...res,
+      thumbnail: sanitizeSafeAssetUrl(
+        res.thumbnail,
+        DEFAULT_CHURCH_CONFIG.resources[idx]?.thumbnail ??
+          DEFAULT_CHURCH_CONFIG.resources[0].thumbnail
+      ),
+    })),
     groups:
       Array.isArray(obj.groups) && obj.groups.length > 0
         ? obj.groups
         : DEFAULT_CHURCH_CONFIG.groups,
-    clergy:
-      Array.isArray(obj.clergy) && obj.clergy.length > 0
-        ? obj.clergy
-        : DEFAULT_CHURCH_CONFIG.clergy,
+    clergy: rawClergy.map((member, idx) => ({
+      ...member,
+      photoUrl: member.photoUrl
+        ? sanitizeSafeAssetUrl(
+            member.photoUrl,
+            DEFAULT_CHURCH_CONFIG.clergy[idx]?.photoUrl ?? ''
+          )
+        : DEFAULT_CHURCH_CONFIG.clergy[idx]?.photoUrl,
+    })),
     committeeMembers: Array.isArray(obj.committeeMembers)
       ? obj.committeeMembers
       : DEFAULT_CHURCH_CONFIG.committeeMembers,

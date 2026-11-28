@@ -18,6 +18,7 @@ import {
   VisitFormData,
 } from '../types/church';
 import {
+  getSubmissionCooldownRemainingSeconds,
   resolveChurchMapsUrl,
   validatePrayerRequest,
   validateVisitForm,
@@ -82,6 +83,12 @@ export const VisitModal: React.FC<VisitModalProps> = ({
   // Giving copy feedback state
   const [copiedField, setCopiedField] = useState<'account' | 'ifsc' | 'upi' | null>(null);
   const [copiedMapLink, setCopiedMapLink] = useState<boolean>(false);
+
+  // Anti-spam cooldown & honeypot state
+  const [visitHp, setVisitHp] = useState('');
+  const [prayerHp, setPrayerHp] = useState('');
+  const [lastVisitSubmitMs, setLastVisitSubmitMs] = useState<number>(0);
+  const [lastPrayerSubmitMs, setLastPrayerSubmitMs] = useState<number>(0);
 
   useEffect(() => {
     if (isOpen) {
@@ -154,6 +161,17 @@ export const VisitModal: React.FC<VisitModalProps> = ({
 
   const handleVisitSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (visitHp.trim()) {
+      setVisitConfirmed(visitForm);
+      return;
+    }
+    const cooldown = getSubmissionCooldownRemainingSeconds(lastVisitSubmitMs);
+    if (cooldown > 0) {
+      setVisitSubmitError(
+        `Please wait ${cooldown} second${cooldown === 1 ? '' : 's'} before sending another visit request.`
+      );
+      return;
+    }
     const res = validateVisitForm(visitForm);
     if (!res.valid) {
       setVisitErrors(res.errors);
@@ -168,6 +186,7 @@ export const VisitModal: React.FC<VisitModalProps> = ({
         visitForm,
         selectedService ? `${selectedService.title} (${selectedService.time})` : ''
       );
+      setLastVisitSubmitMs(Date.now());
       setVisitDelivery(delivery);
       setVisitConfirmed(visitForm);
     } catch {
@@ -181,6 +200,17 @@ export const VisitModal: React.FC<VisitModalProps> = ({
 
   const handlePrayerSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (prayerHp.trim()) {
+      setPrayerConfirmed(true);
+      return;
+    }
+    const cooldown = getSubmissionCooldownRemainingSeconds(lastPrayerSubmitMs);
+    if (cooldown > 0) {
+      setPrayerSubmitError(
+        `Please wait ${cooldown} second${cooldown === 1 ? '' : 's'} before sending another prayer request.`
+      );
+      return;
+    }
     const res = validatePrayerRequest(prayerForm);
     if (!res.valid) {
       setPrayerErrors(res.errors);
@@ -191,6 +221,7 @@ export const VisitModal: React.FC<VisitModalProps> = ({
     setPrayerSubmitting(true);
     try {
       const delivery = await submitPrayerRequest(church.email, prayerForm);
+      setLastPrayerSubmitMs(Date.now());
       setPrayerDelivery(delivery);
       setPrayerConfirmed(true);
     } catch {
@@ -307,6 +338,17 @@ export const VisitModal: React.FC<VisitModalProps> = ({
                 </div>
               ) : (
                 <form onSubmit={handleVisitSubmit} noValidate className="space-y-4">
+                  <div className="sr-only" aria-hidden="true">
+                    <label htmlFor="visit-company-site">Website</label>
+                    <input
+                      id="visit-company-site"
+                      type="text"
+                      tabIndex={-1}
+                      autoComplete="off"
+                      value={visitHp}
+                      onChange={(e) => setVisitHp(e.target.value)}
+                    />
+                  </div>
                   <div className="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-[#EAE5DD]">
                     <p className="text-sm text-[#4A433E]">
                       Let us know when you plan to join us so a member of our church can greet you and answer any questions.
@@ -506,6 +548,17 @@ export const VisitModal: React.FC<VisitModalProps> = ({
                 </div>
               ) : (
                 <form onSubmit={handlePrayerSubmit} noValidate className="space-y-4">
+                  <div className="sr-only" aria-hidden="true">
+                    <label htmlFor="prayer-company-site">Website</label>
+                    <input
+                      id="prayer-company-site"
+                      type="text"
+                      tabIndex={-1}
+                      autoComplete="off"
+                      value={prayerHp}
+                      onChange={(e) => setPrayerHp(e.target.value)}
+                    />
+                  </div>
                   <p className="text-sm text-[#4A433E]">
                     Share a prayer intention with our pastors and church prayer fellowship.
                   </p>

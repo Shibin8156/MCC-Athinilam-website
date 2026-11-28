@@ -1,0 +1,8 @@
+# Production HTTP Security Headers for Cloudflare Pages (mccathinilam.pages.dev)
+# Cross-Origin-Opener-Policy uses same-origin-allow-popups so Firebase Auth Google Sign-In popups work reliably.
+/*
+  Strict-Transport-Security: max-age=31536000; includeSubDomains
+  X-Content-Type-Options: nosniff
+  Referrer-Policy: strict-origin-when-cross-origin
+  Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=(), usb=()
+  Cross-Origin-Opener-Policy: same-origin-allow-popups

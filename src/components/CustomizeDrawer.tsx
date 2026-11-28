@@ -183,8 +183,8 @@ export const CustomizeDrawer: React.FC<CustomizeDrawerProps> = ({
     setSaving(true);
     let nextPasscodeHash = draft.directoryPasscodeHash;
     if (newPasscode.trim().length > 0) {
-      if (newPasscode.trim().length < 4) {
-        setErrors({ passcode: 'Member passcode must be at least 4 characters.' });
+      if (newPasscode.trim().length < 6) {
+        setErrors({ passcode: 'Member passcode must be at least 6 characters.' });
         setTab('contact');
         setSaving(false);
         return;
@@ -1253,9 +1253,10 @@ export const CustomizeDrawer: React.FC<CustomizeDrawerProps> = ({
                     <input
                       id="cfg-dir-passcode"
                       type="password"
+                      autoComplete="new-password"
                       value={newPasscode}
                       onChange={(e) => setNewPasscode(e.target.value)}
-                      placeholder="Default is MCC1987"
+                      placeholder="Enter a new member passcode (min. 6 characters)"
                       className="w-full px-3.5 py-2 text-sm bg-white border border-[#D4C9BA] focus:border-[#A07850] focus:outline-none"
                     />
                     {errors.passcode && (
