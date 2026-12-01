@@ -129,9 +129,18 @@ export const CustomizeDrawer: React.FC<CustomizeDrawerProps> = ({
     try {
       await signInChurchAdmin();
     } catch (err) {
-      setAuthError(
-        err instanceof Error ? err.message : 'Google Sign-In was cancelled or failed.'
-      );
+      const rawMsg = err instanceof Error ? err.message : '';
+      if (rawMsg.includes('auth/popup-closed-by-user')) {
+        setAuthError('Sign-in popup was closed before completing.');
+      } else if (rawMsg.includes('auth/popup-blocked')) {
+        setAuthError('Browser blocked the Google Sign-In popup. Please allow popups for this site and try again.');
+      } else if (rawMsg.includes('auth/unauthorized-domain')) {
+        setAuthError('This domain is not yet authorized in Firebase Authentication Settings.');
+      } else if (rawMsg.includes('requests-from-referer')) {
+        setAuthError('Google Cloud API key referrer restrictions blocked this origin or Firebase auth handler.');
+      } else {
+        setAuthError(rawMsg || 'Google Sign-In was cancelled or failed.');
+      }
     } finally {
       setAuthBusy(false);
     }
