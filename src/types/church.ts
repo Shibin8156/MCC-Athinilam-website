@@ -6,6 +6,11 @@ export interface ServiceTime {
   notes?: string;
 }
 
+export type EventRecurrence =
+  | { type: 'once' }
+  | { type: 'weekly'; dayOfWeek: number }
+  | { type: 'monthly-nth'; dayOfWeek: number; nth: 1 | 2 | 3 | 4 | -1 };
+
 export interface ChurchEvent {
   id: string;
   title: string;
@@ -15,6 +20,7 @@ export interface ChurchEvent {
   category: 'Worship' | 'Study' | 'Fellowship' | 'Outreach';
   description: string;
   rsvpCount: number;
+  recurrence?: EventRecurrence;
 }
 
 export interface MediaResource {
@@ -108,6 +114,10 @@ export interface ChurchConfig {
   families: FamilyMember[];
   directoryPrivacyEnabled?: boolean;
   directoryPasscodeHash?: string;
+  weeklyVerse?: string;
+  weeklyVerseRef?: string;
+  cottageHostNote?: string;
+  churchNotice?: string;
 }
 
 export interface VisitFormData {

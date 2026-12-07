@@ -18,6 +18,7 @@ import {
   MCC_DIRECTIONS_MAPS_URL,
   resolveChurchMapsUrl,
 } from '../utils/churchLogic';
+import { DirectorySection } from './DirectorySection';
 
 export type InfoModalMode =
   | { kind: 'about' }
@@ -30,6 +31,7 @@ export type InfoModalMode =
 interface MediaModalProps {
   mode: InfoModalMode;
   church: ChurchConfig;
+  isAdminSignedIn?: boolean;
   onClose: () => void;
   onPlanVisit: () => void;
 }
@@ -37,6 +39,7 @@ interface MediaModalProps {
 export const MediaModal: React.FC<MediaModalProps> = ({
   mode,
   church,
+  isAdminSignedIn = false,
   onClose,
   onPlanVisit,
 }) => {
@@ -69,14 +72,25 @@ export const MediaModal: React.FC<MediaModalProps> = ({
 
   if (!mode) return null;
 
+  const pastorPhones = [
+    church.phone,
+    ...(church.secondaryPhone ? [church.secondaryPhone] : []),
+  ];
+
   return (
     <div
       className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/65 backdrop-blur-xs"
       role="dialog"
       aria-modal="true"
       aria-labelledby="info-modal-title"
+      onClick={onClose}
     >
-      <div className="relative w-full max-w-2xl bg-white border border-[#E5DFD6] shadow-xl max-h-[90vh] overflow-y-auto">
+      <div
+        className={`relative w-full bg-white border border-[#E5DFD6] rounded-3xl shadow-xl max-h-[90vh] overflow-y-auto ${
+          mode.kind === 'about' ? 'max-w-5xl' : 'max-w-2xl'
+        }`}
+        onClick={(e) => e.stopPropagation()}
+      >
         <div className="sticky top-0 z-10 bg-white border-b border-[#EAE5DD] px-6 py-4 flex items-center justify-between gap-4">
           <h2 id="info-modal-title" className="font-serif text-2xl text-[#231F1D]">
             {mode.kind === 'about' && `About ${church.churchName}`}
@@ -89,7 +103,7 @@ export const MediaModal: React.FC<MediaModalProps> = ({
             type="button"
             onClick={onClose}
             aria-label="Close modal"
-            className="w-10 h-10 inline-flex items-center justify-center text-[#6D635B] hover:text-[#231F1D] rounded-full cursor-pointer"
+            className="w-10 h-10 inline-flex items-center justify-center text-[#6D635B] hover:text-[#231F1D] hover:bg-[#F7F5F1] rounded-full cursor-pointer"
           >
             <X className="w-5 h-5" />
           </button>
@@ -98,37 +112,51 @@ export const MediaModal: React.FC<MediaModalProps> = ({
         <div className="p-6 space-y-6">
           {mode.kind === 'about' && (
             <>
-              <div className="aspect-[16/9] overflow-hidden bg-[#EBE6DF]">
-                <img
-                  src={CHURCH_IMAGES.churchFrontWhite}
-                  alt={church.churchName}
-                  referrerPolicy="no-referrer"
-                  className="w-full h-full object-cover"
-                />
+              <div className="grid grid-cols-1 md:grid-cols-12 gap-6 items-center">
+                <div className="md:col-span-5 aspect-[4/3] overflow-hidden rounded-2xl bg-[#EBE6DF] border border-[#E5DDD0]">
+                  <img
+                    src={CHURCH_IMAGES.churchFrontWhite}
+                    alt={church.churchName}
+                    referrerPolicy="no-referrer"
+                    className="w-full h-full object-cover"
+                  />
+                </div>
+                <div className="md:col-span-7 space-y-3.5">
+                  <p className="text-xs uppercase tracking-[0.16em] text-[#85613E] font-medium">
+                    {church.churchName} · Est. {church.foundedYear} · {church.cityState}
+                  </p>
+                  <p className="text-base text-[#231F1D] leading-relaxed">
+                    {church.welcomeBody}
+                  </p>
+                  <p className="text-sm text-[#4A433E] leading-relaxed">
+                    Guided by our motto “{church.motto}”, our church gathers across {church.families.length} member households for Sunday worship (8:30 AM – 11:30 AM), Sunday School (11:45 AM – 12:30 PM), Tuesday Ladies Prayer, Wednesday cottage meetings, Friday fasting prayer, and 2nd Sunday youth meetings.
+                  </p>
+                  <div className="pt-1 flex flex-wrap items-center gap-3">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        onClose();
+                        onPlanVisit();
+                      }}
+                      className="px-6 py-2.5 text-xs font-semibold uppercase tracking-[0.14em] text-white bg-[#A07850] hover:bg-[#85613E] rounded-full cursor-pointer"
+                    >
+                      Plan a Sunday Visit
+                    </button>
+                  </div>
+                </div>
               </div>
-              <div className="space-y-4">
-                <p className="text-xs uppercase tracking-[0.16em] text-[#85613E] font-medium">
-                  {church.churchName} · Est. {church.foundedYear} · {church.cityState}
-                </p>
-                <p className="text-base text-[#231F1D] leading-relaxed">
-                  {church.welcomeBody}
-                </p>
-                <p className="text-sm text-[#4A433E] leading-relaxed">
-                  Guided by our motto “{church.motto}”, our church gathers across {church.families.length} member households for Sunday worship (8:30 AM – 11:30 AM), Sunday School (11:45 AM – 12:30 PM), Tuesday Ladies Prayer, Wednesday cottage meetings, Friday fasting prayer, and 2nd Sunday youth meetings.
-                </p>
-              </div>
-              <div className="pt-2 flex justify-end">
-                <button
-                  type="button"
-                  onClick={() => {
-                    onClose();
-                    onPlanVisit();
-                  }}
-                  className="px-7 py-2.5 text-xs font-semibold uppercase tracking-[0.14em] text-white bg-[#A07850] hover:bg-[#85613E] rounded-full cursor-pointer"
-                >
-                  Plan a Sunday Visit
-                </button>
-              </div>
+
+              <DirectorySection
+                embedded
+                churchName={church.churchName}
+                malayalamName={church.malayalamName}
+                pastorName={church.clergy[0]?.name || 'Pr. Jose CM'}
+                pastorPhones={pastorPhones}
+                families={church.families}
+                privacyEnabled={church.directoryPrivacyEnabled !== false}
+                passcodeHash={church.directoryPasscodeHash}
+                isAdminSignedIn={isAdminSignedIn}
+              />
             </>
           )}
 

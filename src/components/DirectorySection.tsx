@@ -22,6 +22,7 @@ interface DirectorySectionProps {
   privacyEnabled?: boolean;
   passcodeHash?: string;
   isAdminSignedIn?: boolean;
+  embedded?: boolean;
 }
 
 export const DirectorySection: React.FC<DirectorySectionProps> = ({
@@ -33,6 +34,7 @@ export const DirectorySection: React.FC<DirectorySectionProps> = ({
   privacyEnabled = true,
   passcodeHash,
   isAdminSignedIn = false,
+  embedded = false,
 }) => {
   const [query, setQuery] = useState('');
   const [roleFilter, setRoleFilter] = useState<'All' | 'Pastor'>('All');
@@ -147,9 +149,20 @@ export const DirectorySection: React.FC<DirectorySectionProps> = ({
     }
   };
 
+  const WrapperTag = embedded ? 'div' : 'section';
+  const wrapperProps = embedded
+    ? {
+        id: 'directory',
+        className: 'bg-[#F7F5F1] border border-[#E5DDD0] rounded-2xl p-5 sm:p-6',
+      }
+    : {
+        id: 'directory',
+        className: 'bg-[#F7F5F1] pt-12 lg:pt-16 pb-20 lg:pb-24',
+      };
+
   return (
-    <section id="directory" className="bg-[#F7F5F1] py-12 lg:py-16 border-b border-[#EAE5DD]">
-      <div className="max-w-6xl mx-auto px-6 lg:px-10">
+    <WrapperTag {...wrapperProps}>
+      <div className={embedded ? '' : 'max-w-6xl mx-auto px-6 lg:px-10'}>
         {/* Section Header */}
         <div className="flex flex-col lg:flex-row lg:items-end lg:justify-between gap-4 mb-5">
           <div>
@@ -182,13 +195,13 @@ export const DirectorySection: React.FC<DirectorySectionProps> = ({
             <button
               type="button"
               onClick={() => setSheetOpen(true)}
-              className="self-start lg:self-end inline-flex items-center gap-2 px-5 py-2 text-xs font-semibold uppercase tracking-[0.13em] text-[#231F1D] border border-[#A07850] hover:bg-[#A07850] hover:text-white rounded-full transition-colors whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#A07850]"
+              className="btn-modern self-start lg:self-end inline-flex items-center gap-2 px-5 py-2 text-xs font-semibold uppercase tracking-[0.13em] text-[#231F1D] bg-white border border-[#A07850] hover:bg-[#A07850] hover:text-white rounded-full whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#A07850]"
             >
               <FileText className="w-3.5 h-3.5" aria-hidden="true" />
               <span>View Original Registry Sheet</span>
             </button>
           ) : (
-            <span className="self-start lg:self-end inline-flex items-center gap-2 px-4 py-2 text-xs font-medium text-[#6D635B] bg-white border border-[#E5DFD6] rounded-full">
+            <span className="self-start lg:self-end inline-flex items-center gap-2 px-4 py-2 text-xs font-medium text-[#6D635B] bg-white border border-[#E5DDD0] rounded-full shadow-xs">
               <Lock className="w-3.5 h-3.5 text-[#85613E]" aria-hidden="true" />
               <span>Registry Sheet Protected</span>
             </span>
@@ -197,7 +210,7 @@ export const DirectorySection: React.FC<DirectorySectionProps> = ({
 
         {/* Member Privacy Lock / Unlock Bar */}
         {privacyEnabled && (
-          <div className="mb-5 px-4 py-3 bg-white border border-[#E5DFD6] flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+          <div className="mb-5 px-5 py-3.5 bg-white border border-[#E5DDD0] rounded-2xl shadow-xs flex flex-col lg:flex-row lg:items-center justify-between gap-3">
             <div className="flex items-start sm:items-center gap-2.5 text-xs text-[#4A433E]">
               {contactsVisible ? (
                 <ShieldCheck className="w-4 h-4 text-[#85613E] shrink-0 mt-0.5 sm:mt-0" aria-hidden="true" />
@@ -218,7 +231,7 @@ export const DirectorySection: React.FC<DirectorySectionProps> = ({
                 <button
                   type="button"
                   onClick={handleLock}
-                  className="self-start lg:self-auto inline-flex items-center gap-1.5 px-4 py-1.5 text-xs font-semibold uppercase tracking-[0.12em] text-[#231F1D] border border-[#D4C9BA] hover:border-[#A07850] rounded-full whitespace-nowrap cursor-pointer"
+                  className="btn-modern self-start lg:self-auto inline-flex items-center gap-1.5 px-4 py-1.5 text-xs font-semibold uppercase tracking-[0.12em] text-[#231F1D] bg-[#FAF7F2] border border-[#D4C9BA] hover:border-[#A07850] rounded-full whitespace-nowrap cursor-pointer"
                 >
                   <Lock className="w-3 h-3" aria-hidden="true" />
                   <span>Lock Contacts</span>
@@ -239,12 +252,12 @@ export const DirectorySection: React.FC<DirectorySectionProps> = ({
                     if (passcodeError) setPasscodeError('');
                   }}
                   placeholder="Member passcode"
-                  className="w-40 px-3 py-1.5 text-xs bg-[#F7F5F1] border border-[#D4C9BA] focus:border-[#A07850] focus:outline-none rounded-md"
+                  className="w-40 px-3.5 py-1.5 text-xs bg-[#F7F5F1] border border-[#D4C9BA] focus:border-[#A07850] focus:outline-none rounded-xl"
                 />
                 <button
                   type="submit"
                   disabled={checkingPasscode}
-                  className="inline-flex items-center gap-1.5 px-4 py-1.5 text-xs font-semibold uppercase tracking-[0.12em] text-white bg-[#A07850] hover:bg-[#85613E] disabled:opacity-60 rounded-full whitespace-nowrap cursor-pointer"
+                  className="btn-modern btn-sheen inline-flex items-center gap-1.5 px-4 py-1.5 text-xs font-semibold uppercase tracking-[0.12em] text-white bg-[#A07850] hover:bg-[#85613E] disabled:opacity-60 rounded-full whitespace-nowrap cursor-pointer"
                 >
                   <Unlock className="w-3 h-3" aria-hidden="true" />
                   <span>{checkingPasscode ? 'Checking...' : 'Unlock Contacts'}</span>
@@ -277,14 +290,14 @@ export const DirectorySection: React.FC<DirectorySectionProps> = ({
                   ? 'Search name, Malayalam, family # or phone...'
                   : 'Search family name, Malayalam, or family #...'
               }
-              className="w-full pl-10 pr-4 py-2 text-sm bg-white border border-[#D4C9BA] focus:border-[#A07850] focus:outline-none rounded-md"
+              className="w-full pl-10 pr-4 py-2.5 text-sm bg-white border border-[#D4C9BA] focus:border-[#A07850] focus:outline-none rounded-xl shadow-xs"
             />
           </div>
 
           <div
             role="tablist"
             aria-label="Filter directory entries"
-            className="inline-flex items-center gap-1 p-1 bg-white border border-[#E5DFD6] rounded-lg self-start"
+            className="inline-flex items-center gap-1 p-1.5 bg-white border border-[#E5DDD0] rounded-2xl shadow-xs self-start"
           >
             {(
               [
@@ -300,10 +313,10 @@ export const DirectorySection: React.FC<DirectorySectionProps> = ({
                   role="tab"
                   aria-selected={active}
                   onClick={() => setRoleFilter(tab.id)}
-                  className={`px-3.5 py-1.5 text-xs font-medium rounded-md transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+                  className={`px-4 py-1.5 text-xs font-medium rounded-xl transition-all duration-200 whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#A07850] ${
                     active
-                      ? 'bg-[#231F1D] text-white'
-                      : 'text-[#6D635B] hover:text-[#231F1D]'
+                      ? 'bg-[#231F1D] text-white shadow-xs'
+                      : 'text-[#6D635B] hover:text-[#231F1D] hover:bg-[#FAF7F2]'
                   }`}
                 >
                   {tab.label}
@@ -315,7 +328,7 @@ export const DirectorySection: React.FC<DirectorySectionProps> = ({
 
         {/* Directory Grid */}
         {displayed.length === 0 ? (
-          <div className="py-10 px-6 text-center bg-white border border-[#E5DFD6]">
+          <div className="py-10 px-6 text-center bg-white border border-[#E5DDD0] rounded-3xl shadow-xs">
             <p className="font-serif text-2xl text-[#231F1D]">No matching family found</p>
             <p className="mt-1.5 text-sm text-[#6D635B]">
               Try searching by surname (e.g., Punnassery, Mattathil, Kunnath) or family number.
@@ -326,17 +339,17 @@ export const DirectorySection: React.FC<DirectorySectionProps> = ({
                 setQuery('');
                 setRoleFilter('All');
               }}
-              className="mt-4 px-5 py-2 text-xs font-semibold uppercase tracking-[0.12em] text-[#231F1D] border border-[#D4C9BA] hover:border-[#A07850] rounded-full cursor-pointer"
+              className="btn-modern mt-4 px-5 py-2 text-xs font-semibold uppercase tracking-[0.12em] text-[#231F1D] bg-[#FAF7F2] border border-[#D4C9BA] hover:border-[#A07850] rounded-full cursor-pointer"
             >
               Clear Search
             </button>
           </div>
         ) : (
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3.5">
             {displayed.map((member) => (
               <article
                 key={member.id}
-                className="bg-white border border-[#E5DFD6] px-4 py-3 flex flex-col justify-between gap-2 hover:border-[#C7B9A5] transition-colors"
+                className="relative overflow-hidden rounded-2xl bg-white border border-[#E5DDD0] px-4 py-3.5 flex flex-col justify-between gap-2 card-modern"
               >
                 <div className="flex items-start justify-between gap-2">
                   <div className="min-w-0">
@@ -383,14 +396,14 @@ export const DirectorySection: React.FC<DirectorySectionProps> = ({
 
         {/* Expand / Collapse All 35 Families */}
         {!isSearching && filtered.length > INITIAL_VISIBLE && (
-          <div className="mt-6 flex flex-col sm:flex-row items-center justify-center gap-3">
+          <div className="mt-7 flex flex-col sm:flex-row items-center justify-center gap-3">
             <span className="text-xs text-[#6D635B] tabular-nums">
               Showing {displayed.length} of {filtered.length} families
             </span>
             <button
               type="button"
               onClick={() => setShowAll((prev) => !prev)}
-              className="px-7 py-2 text-xs font-semibold uppercase tracking-[0.14em] text-[#231F1D] border border-[#A07850] hover:bg-[#A07850] hover:text-white rounded-full transition-colors whitespace-nowrap cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#A07850]"
+              className="btn-modern px-7 py-2.5 text-xs font-semibold uppercase tracking-[0.14em] text-[#231F1D] bg-white border border-[#A07850] hover:bg-[#A07850] hover:text-white rounded-full whitespace-nowrap cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#A07850]"
             >
               {showAll
                 ? 'Show Fewer Families'
@@ -403,12 +416,16 @@ export const DirectorySection: React.FC<DirectorySectionProps> = ({
       {/* Original Registry Sheet Modal (Only accessible when unlocked) */}
       {sheetOpen && contactsVisible && (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70 backdrop-blur-xs"
+          className="fixed inset-0 z-[60] flex items-center justify-center p-4 bg-black/70 backdrop-blur-xs"
           role="dialog"
           aria-modal="true"
           aria-labelledby="registry-sheet-title"
+          onClick={() => setSheetOpen(false)}
         >
-          <div className="relative w-full max-w-3xl bg-white border border-[#E5DFD6] shadow-2xl max-h-[90vh] flex flex-col">
+          <div
+            className="relative w-full max-w-3xl bg-white border border-[#E5DDD0] rounded-3xl shadow-2xl max-h-[90vh] flex flex-col overflow-hidden"
+            onClick={(e) => e.stopPropagation()}
+          >
             <div className="px-6 py-4 border-b border-[#EAE5DD] flex items-center justify-between gap-4">
               <div>
                 <h3 id="registry-sheet-title" className="font-serif text-2xl text-[#231F1D]">
@@ -422,7 +439,7 @@ export const DirectorySection: React.FC<DirectorySectionProps> = ({
                 type="button"
                 onClick={() => setSheetOpen(false)}
                 aria-label="Close registry sheet"
-                className="w-10 h-10 inline-flex items-center justify-center text-[#6D635B] hover:text-[#231F1D] rounded-full cursor-pointer"
+                className="w-10 h-10 inline-flex items-center justify-center text-[#6D635B] hover:text-[#231F1D] hover:bg-[#F7F5F1] rounded-full transition-colors cursor-pointer"
               >
                 <X className="w-5 h-5" />
               </button>
@@ -432,12 +449,12 @@ export const DirectorySection: React.FC<DirectorySectionProps> = ({
                 src={CHURCH_IMAGES.familyRegistrySheet}
                 alt={`${churchName} Malayalam family contact list`}
                 referrerPolicy="no-referrer"
-                className="w-full h-auto border border-[#D4C9BA]"
+                className="w-full h-auto rounded-2xl border border-[#D4C9BA]"
               />
             </div>
           </div>
         </div>
       )}
-    </section>
+    </WrapperTag>
   );
 };

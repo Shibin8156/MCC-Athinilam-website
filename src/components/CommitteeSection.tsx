@@ -1,6 +1,7 @@
 import React from 'react';
 import { Calendar, Phone, Users } from 'lucide-react';
 import { CommitteeMember } from '../types/church';
+import { SectionCurveDivider } from './ModernOrnaments';
 
 interface CommitteeSectionProps {
   committeeMembers: CommitteeMember[];
@@ -14,7 +15,7 @@ export const CommitteeSection: React.FC<CommitteeSectionProps> = ({
   return (
     <section
       id="committee"
-      className="scroll-mt-20 bg-[#F7F5F1] py-16 lg:py-20 border-b border-[#EAE5DD]"
+      className="relative scroll-mt-20 bg-[#F7F5F1] pt-14 lg:pt-18 pb-24 lg:pb-32 overflow-hidden"
     >
       <div className="max-w-6xl mx-auto px-6 lg:px-10">
         <div className="mb-10">
@@ -30,7 +31,7 @@ export const CommitteeSection: React.FC<CommitteeSectionProps> = ({
         </div>
 
         {committeeMembers.length === 0 ? (
-          <div className="bg-white border border-[#E5DFD6] p-8 text-center">
+          <div className="bg-white border border-[#E5DDD0] rounded-3xl p-8 text-center shadow-xs">
             <Users className="w-7 h-7 text-[#85613E] mx-auto mb-2.5" aria-hidden="true" />
             <p className="font-serif text-xl text-[#231F1D]">
               No committee members listed yet
@@ -49,8 +50,12 @@ export const CommitteeSection: React.FC<CommitteeSectionProps> = ({
               return (
                 <article
                   key={member.id}
-                  className="bg-white border border-[#E5DFD6] p-6 flex flex-col justify-between transition-colors hover:border-[#C8B9A6]"
+                  className="relative overflow-hidden rounded-2xl bg-white border border-[#E5DDD0] p-6 flex flex-col justify-between card-modern"
                 >
+                  <div
+                    aria-hidden="true"
+                    className="pointer-events-none absolute top-0 inset-x-0 h-[1.5px] bg-gradient-to-r from-transparent via-[#A07850]/45 to-transparent"
+                  />
                   <div>
                     <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-[#85613E]">
                       {member.role || 'Committee Member'}
@@ -99,6 +104,13 @@ export const CommitteeSection: React.FC<CommitteeSectionProps> = ({
           </div>
         )}
       </div>
+
+      <SectionCurveDivider
+        variant="arch"
+        fillClassName="text-white"
+        className="absolute bottom-0 inset-x-0 z-10"
+      />
     </section>
   );
 };
+

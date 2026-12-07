@@ -1,9 +1,11 @@
 import {
   ChurchConfig,
   ChurchEvent,
+  EventRecurrence,
   FamilyMember,
   MinistryGroup,
   PrayerRequestData,
+  ServiceTime,
   VisitFormData,
 } from '../types/church';
 import { DEFAULT_CHURCH_CONFIG } from '../data/defaultChurch';
@@ -311,7 +313,12 @@ export function mergeChurchConfig(raw: unknown): ChurchConfig {
       Array.isArray(obj.services) && obj.services.length > 0
         ? obj.services
         : DEFAULT_CHURCH_CONFIG.services,
-    events: Array.isArray(obj.events) ? obj.events : DEFAULT_CHURCH_CONFIG.events,
+    events: (Array.isArray(obj.events) ? obj.events : DEFAULT_CHURCH_CONFIG.events).map(
+      (evt) => ({
+        ...evt,
+        recurrence: getEventRecurrence(evt),
+      })
+    ),
     resources: rawResources.map((res, idx) => ({
       ...res,
       thumbnail: sanitizeSafeAssetUrl(
@@ -340,19 +347,45 @@ export function mergeChurchConfig(raw: unknown): ChurchConfig {
       Array.isArray(obj.families) && obj.families.length > 0
         ? obj.families
         : DEFAULT_CHURCH_CONFIG.families,
+    weeklyVerse:
+      typeof obj.weeklyVerse === 'string' && obj.weeklyVerse.trim()
+        ? obj.weeklyVerse.trim()
+        : DEFAULT_CHURCH_CONFIG.weeklyVerse,
+    weeklyVerseRef:
+      typeof obj.weeklyVerseRef === 'string' && obj.weeklyVerseRef.trim()
+        ? obj.weeklyVerseRef.trim()
+        : DEFAULT_CHURCH_CONFIG.weeklyVerseRef,
+    cottageHostNote:
+      typeof obj.cottageHostNote === 'string' && obj.cottageHostNote.trim()
+        ? obj.cottageHostNote.trim()
+        : DEFAULT_CHURCH_CONFIG.cottageHostNote,
+    churchNotice:
+      typeof obj.churchNotice === 'string' && obj.churchNotice.trim()
+        ? obj.churchNotice.trim()
+        : DEFAULT_CHURCH_CONFIG.churchNotice,
   };
 }
 
 export function filterAndSortEvents(
   events: ChurchEvent[],
-  category: string
+  category: string,
+  now: Date = new Date(),
+  includePast: boolean = false
 ): ChurchEvent[] {
-  const filtered =
-    category === 'All'
-      ? events
-      : events.filter((evt) => evt.category === category);
+  const filtered = events
+    .filter((evt) => category === 'All' || evt.category === category)
+    .filter((evt) => includePast || !hasEventEnded(evt, now))
+    .map((evt) => ({
+      ...evt,
+      recurrence: getEventRecurrence(evt),
+      date: resolveEventNextDate(evt, now),
+    }));
 
-  return [...filtered].sort((a, b) => a.date.localeCompare(b.date));
+  return filtered.sort((a, b) => {
+    const dateCompare = a.date.localeCompare(b.date);
+    if (dateCompare !== 0) return dateCompare;
+    return getEventStartMinutesIst(a.time) - getEventStartMinutesIst(b.time);
+  });
 }
 
 export function filterGroups(
@@ -361,6 +394,419 @@ export function filterGroups(
 ): MinistryGroup[] {
   if (category === 'All') return groups;
   return groups.filter((group) => group.category === category);
+}
+
+export interface EnrichedScheduleItem {
+  id: string;
+  time: string;
+  title: string;
+  duration: string;
+  notes?: string;
+  category: 'Worship & Prayer' | 'Bible Study' | 'Community';
+  location?: string;
+  leader?: string;
+  serviceId?: string;
+  matchedGroupName?: string;
+}
+
+const SERVICE_TO_GROUP_ID: Record<string, string> = {
+  'svc-ladies-prayer': 'grp-ladies-prayer',
+  'svc-cottage-meeting': 'grp-cottage-prayer',
+  'svc-fasting-prayer': 'grp-fasting-prayer',
+  'svc-sunday-school': 'grp-sunday-school',
+  'svc-youth-meeting': 'grp-youth-meeting',
+};
+
+function inferScheduleCategory(title: string): 'Worship & Prayer' | 'Bible Study' | 'Community' {
+  const lower = title.toLowerCase();
+  if (lower.includes('school') || lower.includes('study') || lower.includes('cottage')) {
+    return 'Bible Study';
+  }
+  if (lower.includes('youth') || lower.includes('fellowship') || lower.includes('outreach')) {
+    return 'Community';
+  }
+  return 'Worship & Prayer';
+}
+
+export function mergeServicesWithGroups(
+  services: ServiceTime[],
+  groups: MinistryGroup[]
+): EnrichedScheduleItem[] {
+  const matchedGroupIds = new Set<string>();
+
+  const enrichedServices: EnrichedScheduleItem[] = services.map((service) => {
+    const mappedId = SERVICE_TO_GROUP_ID[service.id];
+    const normalizedTitle = service.title.trim().toLowerCase();
+    const matchedGroup =
+      groups.find((g) => mappedId && g.id === mappedId) ??
+      groups.find((g) => g.name.trim().toLowerCase().includes(normalizedTitle));
+
+    if (matchedGroup) {
+      matchedGroupIds.add(matchedGroup.id);
+    }
+
+    const isSundayWorship = service.id === 'svc-sunday-worship';
+    const category =
+      matchedGroup?.category ?? inferScheduleCategory(service.title);
+
+    return {
+      id: service.id,
+      serviceId: service.id,
+      time: service.time,
+      title: service.title,
+      duration: service.duration,
+      notes: service.notes || matchedGroup?.description,
+      category,
+      location: matchedGroup?.location || (isSundayWorship ? 'Main Sanctuary' : undefined),
+      leader: matchedGroup?.leader || (isSundayWorship ? 'Pr. Jose CM' : undefined),
+      matchedGroupName: matchedGroup?.name,
+    };
+  });
+
+  // Preserve any custom groups added in Admin that don't correspond to a service card
+  const extraGroups: EnrichedScheduleItem[] = groups
+    .filter((g) => !matchedGroupIds.has(g.id))
+    .map((group) => {
+      const parts = group.schedule.split('·').map((s) => s.trim());
+      const duration = parts.length > 1 ? parts[0] : group.category;
+      const time = parts.length > 1 ? parts.slice(1).join(' · ') : group.schedule;
+      return {
+        id: group.id,
+        time,
+        title: group.name,
+        duration,
+        notes: group.description,
+        category: group.category,
+        location: group.location,
+        leader: group.leader,
+        matchedGroupName: group.name,
+      };
+    });
+
+  return [...enrichedServices, ...extraGroups];
+}
+
+export function filterScheduleItems(
+  items: EnrichedScheduleItem[],
+  category: string
+): EnrichedScheduleItem[] {
+  if (category === 'All') return items;
+  return items.filter((item) => item.category === category);
+}
+
+export type UnifiedScheduleCategory =
+  | 'Worship & Prayer'
+  | 'Bible Study'
+  | 'Community'
+  | 'Special Events';
+
+export interface UnifiedScheduleEntry {
+  id: string;
+  title: string;
+  duration: string;
+  time: string;
+  description: string;
+  category: UnifiedScheduleCategory;
+  isSpecialEvent: boolean;
+  location?: string;
+  leader?: string;
+  serviceId?: string;
+  rsvpEventId: string;
+  rsvpCount: number;
+  nextDateIso: string;
+  monthShort: string;
+  dayNum: string;
+  weekdayShort: string;
+  calendarEvent: ChurchEvent;
+}
+
+const SERVICE_TO_EVENT_ID: Record<string, string> = {
+  'svc-sunday-worship': 'evt-sunday-worship',
+  'svc-cottage-meeting': 'evt-cottage-prayer',
+  'svc-fasting-prayer': 'evt-friday-fasting',
+  'svc-youth-meeting': 'evt-youth-meeting',
+};
+
+function inferServiceRecurrence(service: ServiceTime): EventRecurrence {
+  if (service.id === 'svc-sunday-worship' || service.id === 'svc-sunday-school') {
+    return { type: 'weekly', dayOfWeek: 0 };
+  }
+  if (service.id === 'svc-ladies-prayer') {
+    return { type: 'weekly', dayOfWeek: 2 };
+  }
+  if (service.id === 'svc-cottage-meeting') {
+    return { type: 'weekly', dayOfWeek: 3 };
+  }
+  if (service.id === 'svc-fasting-prayer') {
+    return { type: 'weekly', dayOfWeek: 5 };
+  }
+  if (service.id === 'svc-youth-meeting') {
+    return { type: 'monthly-nth', dayOfWeek: 0, nth: 2 };
+  }
+  const text = `${service.duration} ${service.title}`.toLowerCase();
+  if (text.includes('tuesday')) return { type: 'weekly', dayOfWeek: 2 };
+  if (text.includes('wednesday')) return { type: 'weekly', dayOfWeek: 3 };
+  if (text.includes('friday')) return { type: 'weekly', dayOfWeek: 5 };
+  if (text.includes('2nd sunday')) return { type: 'monthly-nth', dayOfWeek: 0, nth: 2 };
+  return { type: 'weekly', dayOfWeek: 0 };
+}
+
+function mapEventCatToUnified(cat: ChurchEvent['category'], recurrence: EventRecurrence): UnifiedScheduleCategory {
+  if (recurrence.type === 'once') return 'Special Events';
+  if (cat === 'Study') return 'Bible Study';
+  if (cat === 'Fellowship' || cat === 'Outreach') return 'Community';
+  return 'Worship & Prayer';
+}
+
+export function buildUnifiedScheduleAndEvents(
+  services: ServiceTime[],
+  groups: MinistryGroup[],
+  events: ChurchEvent[],
+  now: Date = new Date()
+): UnifiedScheduleEntry[] {
+  const matchedEventIds = new Set<string>();
+  const matchedGroupIds = new Set<string>();
+
+  const serviceEntries: UnifiedScheduleEntry[] = services.map((service) => {
+    const mappedGroupId = SERVICE_TO_GROUP_ID[service.id];
+    const normalizedTitle = service.title.trim().toLowerCase();
+    const matchedGroup =
+      groups.find((g) => mappedGroupId && g.id === mappedGroupId) ??
+      groups.find((g) => g.name.trim().toLowerCase().includes(normalizedTitle));
+    if (matchedGroup) matchedGroupIds.add(matchedGroup.id);
+
+    const mappedEventId = SERVICE_TO_EVENT_ID[service.id];
+    const matchedEvent =
+      events.find((e) => mappedEventId && e.id === mappedEventId) ??
+      events.find((e) => e.title.trim().toLowerCase().includes(normalizedTitle));
+    if (matchedEvent) matchedEventIds.add(matchedEvent.id);
+
+    const recurrence = matchedEvent
+      ? getEventRecurrence(matchedEvent)
+      : inferServiceRecurrence(service);
+
+    const syntheticEvent: ChurchEvent = matchedEvent
+      ? { ...matchedEvent, recurrence }
+      : {
+          id: service.id,
+          title: service.title,
+          date: getIstDateParts(now).isoDate,
+          time: service.time,
+          location:
+            matchedGroup?.location ||
+            (service.id === 'svc-sunday-worship' ? 'Main Sanctuary' : 'MCC Athinilam Sanctuary'),
+          category:
+            matchedGroup?.category === 'Bible Study'
+              ? 'Study'
+              : matchedGroup?.category === 'Community'
+              ? 'Fellowship'
+              : 'Worship',
+          description: service.notes || matchedGroup?.description || service.title,
+          rsvpCount: 0,
+          recurrence,
+        };
+
+    const nextDateIso = resolveEventNextDate(syntheticEvent, now);
+    const resolvedCalendarEvent: ChurchEvent = {
+      ...syntheticEvent,
+      date: nextDateIso,
+      time: service.time || syntheticEvent.time,
+    };
+    const { monthShort, dayNum, weekdayShort } = formatDisplayDate(nextDateIso);
+    const isSundayWorship = service.id === 'svc-sunday-worship';
+
+    return {
+      id: service.id,
+      title: service.title,
+      duration: service.duration,
+      time: service.time,
+      description: service.notes || matchedGroup?.description || '',
+      category: matchedGroup?.category ?? inferScheduleCategory(service.title),
+      isSpecialEvent: false,
+      location: matchedGroup?.location || (isSundayWorship ? 'Main Sanctuary' : undefined),
+      leader: matchedGroup?.leader || (isSundayWorship ? 'Pr. Jose CM' : undefined),
+      serviceId: service.id,
+      rsvpEventId: matchedEvent?.id ?? service.id,
+      rsvpCount: matchedEvent?.rsvpCount ?? 0,
+      nextDateIso,
+      monthShort,
+      dayNum,
+      weekdayShort,
+      calendarEvent: resolvedCalendarEvent,
+    };
+  });
+
+  // Unmatched active ChurchEvents (Special Events or custom recurring events added by Admin)
+  const extraEvents: UnifiedScheduleEntry[] = events
+    .filter((evt) => !matchedEventIds.has(evt.id) && !hasEventEnded(evt, now))
+    .map((evt) => {
+      const recurrence = getEventRecurrence(evt);
+      const nextDateIso = resolveEventNextDate(evt, now);
+      const resolvedEvent: ChurchEvent = { ...evt, date: nextDateIso, recurrence };
+      const { monthShort, dayNum, weekdayShort } = formatDisplayDate(nextDateIso);
+      return {
+        id: evt.id,
+        title: evt.title,
+        duration: formatEventRecurrenceLabel(recurrence),
+        time: evt.time,
+        description: evt.description,
+        category: mapEventCatToUnified(evt.category, recurrence),
+        isSpecialEvent: recurrence.type === 'once',
+        location: evt.location,
+        rsvpEventId: evt.id,
+        rsvpCount: evt.rsvpCount,
+        nextDateIso,
+        monthShort,
+        dayNum,
+        weekdayShort,
+        calendarEvent: resolvedEvent,
+      };
+    })
+    .sort((a, b) => a.nextDateIso.localeCompare(b.nextDateIso));
+
+  // Unmatched custom MinistryGroups (if any added by Admin)
+  const extraGroups: UnifiedScheduleEntry[] = groups
+    .filter((g) => !matchedGroupIds.has(g.id))
+    .map((group) => {
+      const parts = group.schedule.split('·').map((s) => s.trim());
+      const duration = parts.length > 1 ? parts[0] : group.category;
+      const time = parts.length > 1 ? parts.slice(1).join(' · ') : group.schedule;
+      const nextDateIso = resolveEventNextDate(
+        {
+          id: group.id,
+          title: group.name,
+          date: getIstDateParts(now).isoDate,
+          time,
+          location: group.location,
+          category: 'Fellowship',
+          description: group.description,
+          rsvpCount: 0,
+          recurrence: { type: 'weekly', dayOfWeek: 0 },
+        },
+        now
+      );
+      const { monthShort, dayNum, weekdayShort } = formatDisplayDate(nextDateIso);
+      const calEvt: ChurchEvent = {
+        id: group.id,
+        title: group.name,
+        date: nextDateIso,
+        time,
+        location: group.location,
+        category: group.category === 'Bible Study' ? 'Study' : 'Fellowship',
+        description: group.description,
+        rsvpCount: 0,
+        recurrence: { type: 'weekly', dayOfWeek: 0 },
+      };
+      return {
+        id: group.id,
+        title: group.name,
+        duration,
+        time,
+        description: group.description,
+        category: group.category,
+        isSpecialEvent: false,
+        location: group.location,
+        leader: group.leader,
+        rsvpEventId: group.id,
+        rsvpCount: 0,
+        nextDateIso,
+        monthShort,
+        dayNum,
+        weekdayShort,
+        calendarEvent: calEvt,
+      };
+    });
+
+  // Put active Special Events first so announcements stand out, followed by weekly schedule + extra groups
+  return [...extraEvents, ...serviceEntries, ...extraGroups];
+}
+
+export function filterUnifiedSchedule(
+  items: UnifiedScheduleEntry[],
+  category: string
+): UnifiedScheduleEntry[] {
+  if (category === 'All') return items;
+  return items.filter((item) => item.category === category);
+}
+
+export function buildWhatsAppUrl(phone: string, text?: string): string {
+  const digits = phone.replace(/[^\d]/g, '');
+  const normalized =
+    digits.length === 10 ? `91${digits}` : digits;
+  const base = `https://wa.me/${normalized}`;
+  if (text && text.trim()) {
+    return `${base}?text=${encodeURIComponent(text.trim())}`;
+  }
+  return base;
+}
+
+export interface ChurchSearchResult {
+  id: string;
+  title: string;
+  subtitle: string;
+  category: 'Schedule' | 'Noticeboard' | 'Media' | 'Committee' | 'Page';
+  href: string;
+}
+
+export function searchChurchInfo(
+  church: ChurchConfig,
+  query: string
+): ChurchSearchResult[] {
+  const items: ChurchSearchResult[] = [
+    ...church.services.map((svc) => ({
+      id: `svc-${svc.id}`,
+      title: svc.title,
+      subtitle: `${svc.duration} · ${svc.time}`,
+      category: 'Schedule' as const,
+      href: '#services',
+    })),
+    ...church.resources.map((res) => ({
+      id: `res-${res.id}`,
+      title: res.title,
+      subtitle: `${res.category} · ${res.speaker} (${res.scriptureRef})`,
+      category: 'Media' as const,
+      href: '#media',
+    })),
+    ...church.committeeMembers.map((cm) => ({
+      id: `cm-${cm.id}`,
+      title: cm.name,
+      subtitle: cm.role + (cm.term ? ` · ${cm.term}` : ''),
+      category: 'Committee' as const,
+      href: '#committee',
+    })),
+    {
+      id: 'notice-cottage',
+      title: 'Wednesday Cottage Meeting Host',
+      subtitle: church.cottageHostNote || 'Weekly home prayer gathering',
+      category: 'Noticeboard',
+      href: '#noticeboard',
+    },
+    {
+      id: 'notice-verse',
+      title: `Weekly Verse: ${church.weeklyVerseRef || '1 Corinthians 1:23–24'}`,
+      subtitle: church.weeklyVerse || church.motto,
+      category: 'Noticeboard',
+      href: '#noticeboard',
+    },
+    {
+      id: 'page-gallery',
+      title: 'Sanctuary & Heritage Photo Gallery',
+      subtitle: `Photos of ${church.shortName || church.churchName} since ${church.foundedYear}`,
+      category: 'Page',
+      href: '#gallery',
+    },
+  ];
+
+  const q = query.trim().toLowerCase();
+  if (!q) return items.slice(0, 6);
+  return items
+    .filter(
+      (item) =>
+        item.title.toLowerCase().includes(q) ||
+        item.subtitle.toLowerCase().includes(q) ||
+        item.category.toLowerCase().includes(q)
+    )
+    .slice(0, 10);
 }
 
 export function filterFamilies(
@@ -419,13 +865,42 @@ export function clampChurchSettingsPayload(
     welcomeHeading: clampString(config.welcomeHeading, 160),
     welcomeBody: clampString(config.welcomeBody, 1000),
     connectBody: clampString(config.connectBody, 1000),
+    weeklyVerse: clampString(config.weeklyVerse, 500),
+    weeklyVerseRef: clampString(config.weeklyVerseRef, 100),
+    cottageHostNote: clampString(config.cottageHostNote, 320),
+    churchNotice: clampString(config.churchNotice, 600),
     directoryPrivacyEnabled: config.directoryPrivacyEnabled !== false,
     directoryPasscodeHash:
       config.directoryPasscodeHash && config.directoryPasscodeHash.length === 64
         ? config.directoryPasscodeHash
         : DEFAULT_MEMBER_PASSCODE_HASH,
     services: config.services.slice(0, 20),
-    events: config.events.slice(0, 30),
+    events: config.events.slice(0, 30).map((evt, index) => {
+      const sanitizedRecurrence = getEventRecurrence(evt);
+      const validCategories: ChurchEvent['category'][] = [
+        'Worship',
+        'Study',
+        'Fellowship',
+        'Outreach',
+      ];
+      const category = validCategories.includes(evt.category)
+        ? evt.category
+        : 'Fellowship';
+      return {
+        id: clampString(evt.id, 80) || `evt-${index + 1}`,
+        title: clampString(evt.title, 160),
+        date: clampString(evt.date, 32),
+        time: clampString(evt.time, 80),
+        location: clampString(evt.location, 160),
+        category,
+        description: clampString(evt.description, 600),
+        rsvpCount:
+          typeof evt.rsvpCount === 'number' && Number.isFinite(evt.rsvpCount) && evt.rsvpCount >= 0
+            ? Math.floor(evt.rsvpCount)
+            : 0,
+        recurrence: sanitizedRecurrence,
+      };
+    }),
     groups: config.groups.slice(0, 20),
     resources: config.resources.slice(0, 20),
     clergy: config.clergy.slice(0, 10),
@@ -454,16 +929,21 @@ export function clampChurchSettingsPayload(
 export function formatDisplayDate(isoDate: string): {
   monthShort: string;
   dayNum: string;
+  weekdayShort: string;
   fullFormatted: string;
 } {
   const parts = isoDate.split('-').map(Number);
   if (parts.length !== 3 || parts.some(Number.isNaN)) {
-    return { monthShort: 'TBA', dayNum: '--', fullFormatted: isoDate };
+    return { monthShort: 'TBA', dayNum: '--', weekdayShort: '', fullFormatted: isoDate };
   }
   const [year, month, day] = parts;
   const dt = new Date(Date.UTC(year, month - 1, day));
   const monthShort = dt.toLocaleString('en-US', {
     month: 'short',
+    timeZone: 'UTC',
+  });
+  const weekdayShort = dt.toLocaleString('en-US', {
+    weekday: 'short',
     timeZone: 'UTC',
   });
   const fullFormatted = dt.toLocaleString('en-US', {
@@ -476,6 +956,7 @@ export function formatDisplayDate(isoDate: string): {
   return {
     monthShort: monthShort.toUpperCase(),
     dayNum: String(day).padStart(2, '0'),
+    weekdayShort: weekdayShort.toUpperCase(),
     fullFormatted,
   };
 }
@@ -671,5 +1152,307 @@ export function getEventIcsFilename(event: ChurchEvent): string {
     .replace(/^-+|-+$/g, '')
     .slice(0, 60);
   return `${slug || 'church-event'}.ics`;
+}
+
+const WEEKDAY_NAMES = [
+  'Sunday',
+  'Monday',
+  'Tuesday',
+  'Wednesday',
+  'Thursday',
+  'Friday',
+  'Saturday',
+] as const;
+
+const VALID_NTH_VALUES = new Set<number>([1, 2, 3, 4, -1]);
+
+export const DEFAULT_EVENT_RECURRENCE_BY_ID: Record<string, EventRecurrence> = {
+  'evt-sunday-worship': { type: 'weekly', dayOfWeek: 0 },
+  'evt-cottage-prayer': { type: 'weekly', dayOfWeek: 3 },
+  'evt-friday-fasting': { type: 'weekly', dayOfWeek: 5 },
+  'evt-youth-meeting': { type: 'monthly-nth', dayOfWeek: 0, nth: 2 },
+};
+
+function formatIsoFromYmd(year: number, month: number, day: number): string {
+  return `${year}-${String(month).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
+}
+
+export function getIstDateParts(now: Date = new Date()): {
+  year: number;
+  month: number;
+  day: number;
+  dayOfWeek: number;
+  minutesOfDay: number;
+  isoDate: string;
+} {
+  const ist = new Date(now.getTime() + IST_OFFSET_MINUTES * 60 * 1000);
+  const year = ist.getUTCFullYear();
+  const month = ist.getUTCMonth() + 1;
+  const day = ist.getUTCDate();
+  const dayOfWeek = ist.getUTCDay();
+  const minutesOfDay = ist.getUTCHours() * 60 + ist.getUTCMinutes();
+  return {
+    year,
+    month,
+    day,
+    dayOfWeek,
+    minutesOfDay,
+    isoDate: formatIsoFromYmd(year, month, day),
+  };
+}
+
+function extractEventClocksIst(timeText?: string): {
+  allDay: boolean;
+  startMinutes: number;
+  endMinutes: number;
+} {
+  const rawTime = (timeText ?? '').replace(/\./g, '').trim();
+  const matches = Array.from(
+    rawTime.matchAll(/\b(\d{1,2})(?::(\d{2}))?\s*(AM|PM)?\b/gi)
+  ).filter((match) => match[2] !== undefined || match[3] !== undefined);
+
+  if (matches.length === 0) {
+    return { allDay: true, startMinutes: 0, endMinutes: 24 * 60 };
+  }
+
+  const firstRawHour = Number(matches[0][1]);
+  const firstRawMin = matches[0][2] ? Number(matches[0][2]) : 0;
+  let firstMeridiem = matches[0][3]?.toUpperCase();
+
+  const secondMatch = matches[1];
+  const secondMeridiem = secondMatch?.[3]?.toUpperCase();
+  if (!firstMeridiem && secondMeridiem && firstRawHour <= 12) {
+    firstMeridiem = secondMeridiem;
+  }
+
+  const startClock = to24Hour(firstRawHour, firstRawMin, firstMeridiem);
+  if (!startClock) {
+    return { allDay: true, startMinutes: 0, endMinutes: 24 * 60 };
+  }
+
+  const startMinutes = startClock.hour * 60 + startClock.minute;
+  let endMinutes = startMinutes + 60;
+
+  if (secondMatch) {
+    const secondRawHour = Number(secondMatch[1]);
+    const secondRawMin = secondMatch[2] ? Number(secondMatch[2]) : 0;
+    const endClock = to24Hour(secondRawHour, secondRawMin, secondMeridiem);
+    if (endClock) {
+      endMinutes = endClock.hour * 60 + endClock.minute;
+      if (endMinutes <= startMinutes) {
+        endMinutes += 24 * 60;
+      }
+    }
+  }
+
+  return { allDay: false, startMinutes, endMinutes };
+}
+
+export function getEventStartMinutesIst(timeText?: string): number {
+  return extractEventClocksIst(timeText).startMinutes;
+}
+
+export function getEventEndMinutesIst(timeText?: string): number {
+  return extractEventClocksIst(timeText).endMinutes;
+}
+
+export function getEventRecurrence(event: ChurchEvent): EventRecurrence {
+  const raw = event.recurrence as Record<string, unknown> | undefined;
+  if (raw && typeof raw === 'object') {
+    if (raw.type === 'once') {
+      return { type: 'once' };
+    }
+    if (
+      raw.type === 'weekly' &&
+      typeof raw.dayOfWeek === 'number' &&
+      Number.isInteger(raw.dayOfWeek) &&
+      raw.dayOfWeek >= 0 &&
+      raw.dayOfWeek <= 6
+    ) {
+      return { type: 'weekly', dayOfWeek: raw.dayOfWeek };
+    }
+    if (
+      raw.type === 'monthly-nth' &&
+      typeof raw.dayOfWeek === 'number' &&
+      Number.isInteger(raw.dayOfWeek) &&
+      raw.dayOfWeek >= 0 &&
+      raw.dayOfWeek <= 6 &&
+      typeof raw.nth === 'number' &&
+      VALID_NTH_VALUES.has(raw.nth)
+    ) {
+      return {
+        type: 'monthly-nth',
+        dayOfWeek: raw.dayOfWeek,
+        nth: raw.nth as 1 | 2 | 3 | 4 | -1,
+      };
+    }
+  }
+
+  return DEFAULT_EVENT_RECURRENCE_BY_ID[event.id] ?? { type: 'once' };
+}
+
+export function getNextWeeklyDateIso(
+  dayOfWeek: number,
+  timeText?: string,
+  now: Date = new Date()
+): string {
+  const safeDow = ((Math.trunc(dayOfWeek) % 7) + 7) % 7;
+  const istNow = getIstDateParts(now);
+  let daysUntil = (safeDow - istNow.dayOfWeek + 7) % 7;
+  if (daysUntil === 0 && istNow.minutesOfDay >= getEventEndMinutesIst(timeText)) {
+    daysUntil = 7;
+  }
+  const targetUtc = new Date(
+    Date.UTC(istNow.year, istNow.month - 1, istNow.day + daysUntil)
+  );
+  return formatIsoFromYmd(
+    targetUtc.getUTCFullYear(),
+    targetUtc.getUTCMonth() + 1,
+    targetUtc.getUTCDate()
+  );
+}
+
+function findNthWeekdayInMonth(
+  year: number,
+  month: number,
+  dayOfWeek: number,
+  nth: 1 | 2 | 3 | 4 | -1
+): number {
+  const safeDow = ((Math.trunc(dayOfWeek) % 7) + 7) % 7;
+  if (nth === -1) {
+    const daysInMonth = new Date(Date.UTC(year, month, 0)).getUTCDate();
+    const lastDow = new Date(Date.UTC(year, month - 1, daysInMonth)).getUTCDay();
+    return daysInMonth - ((lastDow - safeDow + 7) % 7);
+  }
+  const firstDow = new Date(Date.UTC(year, month - 1, 1)).getUTCDay();
+  const firstOccurrence = 1 + ((safeDow - firstDow + 7) % 7);
+  return firstOccurrence + (nth - 1) * 7;
+}
+
+export function getNextMonthlyNthWeekdayIso(
+  dayOfWeek: number,
+  nth: 1 | 2 | 3 | 4 | -1,
+  timeText?: string,
+  now: Date = new Date()
+): string {
+  const istNow = getIstDateParts(now);
+  const candidateDay = findNthWeekdayInMonth(
+    istNow.year,
+    istNow.month,
+    dayOfWeek,
+    nth
+  );
+  const isFutureThisMonth = istNow.day < candidateDay;
+  const isActiveToday =
+    istNow.day === candidateDay &&
+    istNow.minutesOfDay < getEventEndMinutesIst(timeText);
+
+  if (isFutureThisMonth || isActiveToday) {
+    return formatIsoFromYmd(istNow.year, istNow.month, candidateDay);
+  }
+
+  const nextMonth = istNow.month === 12 ? 1 : istNow.month + 1;
+  const nextYear = istNow.month === 12 ? istNow.year + 1 : istNow.year;
+  const nextMonthDay = findNthWeekdayInMonth(nextYear, nextMonth, dayOfWeek, nth);
+  return formatIsoFromYmd(nextYear, nextMonth, nextMonthDay);
+}
+
+export function getNextUpcomingSundayIso(now: Date = new Date()): string {
+  return getNextWeeklyDateIso(0, '8:30 AM – 12:30 PM', now);
+}
+
+export function resolveEventNextDate(
+  event: ChurchEvent,
+  now: Date = new Date()
+): string {
+  const recurrence = getEventRecurrence(event);
+  if (recurrence.type === 'weekly') {
+    return getNextWeeklyDateIso(recurrence.dayOfWeek, event.time, now);
+  }
+  if (recurrence.type === 'monthly-nth') {
+    return getNextMonthlyNthWeekdayIso(
+      recurrence.dayOfWeek,
+      recurrence.nth,
+      event.time,
+      now
+    );
+  }
+  return event.date;
+}
+
+export function hasEventEnded(
+  event: ChurchEvent,
+  now: Date = new Date()
+): boolean {
+  const recurrence = getEventRecurrence(event);
+  if (recurrence.type !== 'once') {
+    return false;
+  }
+  const cleanDate = (event.date || '').trim();
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(cleanDate)) {
+    return false;
+  }
+  const istNow = getIstDateParts(now);
+  if (cleanDate > istNow.isoDate) return false;
+  if (cleanDate < istNow.isoDate) return true;
+  return istNow.minutesOfDay >= getEventEndMinutesIst(event.time);
+}
+
+export function formatEventRecurrenceLabel(recurrence: EventRecurrence): string {
+  if (recurrence.type === 'weekly') {
+    const dayName = WEEKDAY_NAMES[recurrence.dayOfWeek] ?? 'Sunday';
+    return `Every ${dayName}`;
+  }
+  if (recurrence.type === 'monthly-nth') {
+    const dayName = WEEKDAY_NAMES[recurrence.dayOfWeek] ?? 'Sunday';
+    const ordinal =
+      recurrence.nth === -1
+        ? 'Last'
+        : recurrence.nth === 1
+          ? '1st'
+          : recurrence.nth === 2
+            ? '2nd'
+            : recurrence.nth === 3
+              ? '3rd'
+              : '4th';
+    return `${ordinal} ${dayName} monthly`;
+  }
+  return 'Special Event';
+}
+
+export function encodeRecurrenceOption(recurrence: EventRecurrence): string {
+  if (recurrence.type === 'weekly') {
+    return `weekly:${recurrence.dayOfWeek}`;
+  }
+  if (recurrence.type === 'monthly-nth') {
+    return `monthly-nth:${recurrence.dayOfWeek}:${recurrence.nth}`;
+  }
+  return 'once';
+}
+
+export function decodeRecurrenceOption(value: string): EventRecurrence {
+  if (value.startsWith('weekly:')) {
+    const dow = Number(value.slice('weekly:'.length));
+    if (Number.isInteger(dow) && dow >= 0 && dow <= 6) {
+      return { type: 'weekly', dayOfWeek: dow };
+    }
+  }
+  if (value.startsWith('monthly-nth:')) {
+    const parts = value.slice('monthly-nth:'.length).split(':').map(Number);
+    if (
+      parts.length === 2 &&
+      Number.isInteger(parts[0]) &&
+      parts[0] >= 0 &&
+      parts[0] <= 6 &&
+      VALID_NTH_VALUES.has(parts[1])
+    ) {
+      return {
+        type: 'monthly-nth',
+        dayOfWeek: parts[0],
+        nth: parts[1] as 1 | 2 | 3 | 4 | -1,
+      };
+    }
+  }
+  return { type: 'once' };
 }
 

@@ -18,6 +18,7 @@ import {
   VisitFormData,
 } from '../types/church';
 import {
+  getNextUpcomingSundayIso,
   getSubmissionCooldownRemainingSeconds,
   resolveChurchMapsUrl,
   validatePrayerRequest,
@@ -56,7 +57,7 @@ export const VisitModal: React.FC<VisitModalProps> = ({
     email: '',
     phone: '',
     serviceId: preselectedServiceId || church.services[0]?.id || '',
-    visitDate: '2026-11-22',
+    visitDate: getNextUpcomingSundayIso(),
     guests: '1',
     childcareNeeded: false,
     notes: initialNote || '',

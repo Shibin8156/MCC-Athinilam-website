@@ -3,24 +3,37 @@ import assert from 'node:assert/strict';
 import {
   buildGoogleCalendarUrl,
   buildIcsContent,
+  buildUnifiedScheduleAndEvents,
+  buildWhatsAppUrl,
   clampChurchSettingsPayload,
+  decodeRecurrenceOption,
   DEFAULT_MEMBER_PASSCODE_HASH,
   deriveInitials,
+  encodeRecurrenceOption,
   filterAndSortEvents,
   filterFamilies,
   filterGroups,
+  filterScheduleItems,
+  filterUnifiedSchedule,
   formatDisplayDate,
+  formatEventRecurrenceLabel,
   getEventIcsFilename,
+  getEventRecurrence,
+  getNextMonthlyNthWeekdayIso,
+  getNextUpcomingSundayIso,
+  getNextWeeklyDateIso,
   getPasscodeLockoutRemainingSeconds,
   getSubmissionCooldownRemainingSeconds,
   hashPasscode,
   isAuthorizedAdminEmail,
   isValidEmail,
   mergeChurchConfig,
+  mergeServicesWithGroups,
   parseEventTimeWindow,
   PASSCODE_LOCKOUT_MS,
   PASSCODE_MAX_ATTEMPTS,
   recordPasscodeAttemptFailure,
+  resolveEventNextDate,
   SUBMISSION_COOLDOWN_MS,
   validateChurchProfilePatch,
   validatePrayerRequest,
@@ -446,4 +459,232 @@ test('security hardening blocks untrusted URLs, enforces passcode lockout, and e
   );
 });
 
+test('recurring church events automatically advance after event end time in IST', () => {
+  // Tuesday 2026-12-01 10:00 AM IST -> 04:30Z
+  const tuesdayMorning = new Date('2026-12-01T04:30:00Z');
+  assert.equal(getNextWeeklyDateIso(0, '8:30 AM – 12:30 PM', tuesdayMorning), '2026-12-06'); // Sunday
+  assert.equal(getNextWeeklyDateIso(3, '7:00 PM – 8:30 PM', tuesdayMorning), '2026-12-02');  // Wednesday
+  assert.equal(getNextWeeklyDateIso(5, '10:30 AM – 12:30 PM', tuesdayMorning), '2026-12-04'); // Friday
+  assert.equal(getNextUpcomingSundayIso(tuesdayMorning), '2026-12-06');
 
+  // Same Sunday before 12:30 PM IST (11:00 AM IST = 05:30Z) stays on today's Sunday
+  const sundayDuringService = new Date('2026-12-06T05:30:00Z');
+  assert.equal(getNextWeeklyDateIso(0, '8:30 AM – 12:30 PM', sundayDuringService), '2026-12-06');
+
+  // Same Sunday right after 12:30 PM IST (12:35 PM IST = 07:05Z) advances to next Sunday
+  const sundayAfterService = new Date('2026-12-06T07:05:00Z');
+  assert.equal(getNextWeeklyDateIso(0, '8:30 AM – 12:30 PM', sundayAfterService), '2026-12-13');
+
+  // Wednesday night cottage prayer: 8:00 PM IST (14:30Z) stays; 8:35 PM IST (15:05Z) rolls +7 days
+  assert.equal(
+    getNextWeeklyDateIso(3, '7:00 PM – 8:30 PM', new Date('2026-12-02T14:30:00Z')),
+    '2026-12-02'
+  );
+  assert.equal(
+    getNextWeeklyDateIso(3, '7:00 PM – 8:30 PM', new Date('2026-12-02T15:05:00Z')),
+    '2026-12-09'
+  );
+
+  // Monthly 2nd Sunday Youth Meeting (2:00 PM - 4:00 PM IST)
+  assert.equal(getNextMonthlyNthWeekdayIso(0, 2, '2:00 PM – 4:00 PM', tuesdayMorning), '2026-12-13');
+  assert.equal(
+    getNextMonthlyNthWeekdayIso(0, 2, '2:00 PM – 4:00 PM', new Date('2026-12-13T09:30:00Z')),
+    '2026-12-13'
+  );
+  // After 4:00 PM IST on Dec 13, 2026 -> advances to Jan 10, 2027 (2nd Sunday of Jan 2027)
+  assert.equal(
+    getNextMonthlyNthWeekdayIso(0, 2, '2:00 PM – 4:00 PM', new Date('2026-12-13T10:35:00Z')),
+    '2027-01-10'
+  );
+  // Last Friday of Dec 2026 -> 2026-12-25
+  assert.equal(getNextMonthlyNthWeekdayIso(5, -1, '6:00 PM – 8:00 PM', tuesdayMorning), '2026-12-25');
+});
+
+test('legacy saved events without recurrence inherit default rules and special events sort alongside recurring ones', () => {
+  const legacySaved = mergeChurchConfig({
+    events: DEFAULT_CHURCH_CONFIG.events.map(({ recurrence: _omit, ...rest }) => rest),
+  });
+  assert.deepEqual(getEventRecurrence(legacySaved.events[0]), { type: 'weekly', dayOfWeek: 0 });
+  assert.deepEqual(getEventRecurrence(legacySaved.events[1]), { type: 'weekly', dayOfWeek: 3 });
+  assert.deepEqual(getEventRecurrence(legacySaved.events[2]), { type: 'weekly', dayOfWeek: 5 });
+  assert.deepEqual(getEventRecurrence(legacySaved.events[3]), { type: 'monthly-nth', dayOfWeek: 0, nth: 2 });
+
+  const specialEvent = {
+    id: 'evt-special-christmas',
+    title: 'Christmas Eve Service',
+    date: '2026-12-24',
+    time: '6:30 PM – 9:00 PM',
+    location: 'MCC Athinilam Sanctuary',
+    category: 'Worship' as const,
+    description: 'Annual Christmas Eve candle-light worship.',
+    rsvpCount: 15,
+    recurrence: { type: 'once' as const },
+  };
+
+  const tuesdayMorning = new Date('2026-12-01T04:30:00Z');
+  const upcoming = filterAndSortEvents(
+    [...legacySaved.events, specialEvent],
+    'All',
+    tuesdayMorning
+  );
+  assert.deepEqual(
+    upcoming.map((e) => [e.id, e.date]),
+    [
+      ['evt-cottage-prayer', '2026-12-02'],
+      ['evt-friday-fasting', '2026-12-04'],
+      ['evt-sunday-worship', '2026-12-06'],
+      ['evt-youth-meeting', '2026-12-13'],
+      ['evt-special-christmas', '2026-12-24'],
+    ]
+  );
+
+  // After Christmas Eve service ends, the one-time special event disappears while recurring events continue
+  const afterChristmas = new Date('2026-12-25T05:00:00Z');
+  const afterUpcoming = filterAndSortEvents(
+    [...legacySaved.events, specialEvent],
+    'All',
+    afterChristmas
+  );
+  assert.equal(afterUpcoming.some((e) => e.id === 'evt-special-christmas'), false);
+  assert.equal(afterUpcoming.length, 4);
+  assert.equal(resolveEventNextDate(specialEvent, tuesdayMorning), '2026-12-24');
+
+  // Schedule label & option codec
+  assert.equal(formatEventRecurrenceLabel({ type: 'weekly', dayOfWeek: 3 }), 'Every Wednesday');
+  assert.equal(
+    formatEventRecurrenceLabel({ type: 'monthly-nth', dayOfWeek: 0, nth: 2 }),
+    '2nd Sunday monthly'
+  );
+  assert.equal(formatEventRecurrenceLabel({ type: 'once' }), 'Special Event');
+  assert.deepEqual(decodeRecurrenceOption(encodeRecurrenceOption({ type: 'weekly', dayOfWeek: 5 })), {
+    type: 'weekly',
+    dayOfWeek: 5,
+  });
+  assert.deepEqual(
+    decodeRecurrenceOption(encodeRecurrenceOption({ type: 'monthly-nth', dayOfWeek: 0, nth: -1 })),
+    { type: 'monthly-nth', dayOfWeek: 0, nth: -1 }
+  );
+  assert.deepEqual(decodeRecurrenceOption('once'), { type: 'once' });
+
+  // Payload clamping preserves sanitized recurrence with no undefined fields
+  const clamped = clampChurchSettingsPayload(
+    { ...DEFAULT_CHURCH_CONFIG, events: [...DEFAULT_CHURCH_CONFIG.events, specialEvent] },
+    'Mccathinilam1987@gmail.com'
+  );
+  assert.equal(clamped.events.length, 5);
+  assert.deepEqual(clamped.events[4].recurrence, { type: 'once' });
+});
+
+test('mergeServicesWithGroups unifies Sunday & Weekly Meeting Times with fellowship details cleanly', () => {
+  const merged = mergeServicesWithGroups(
+    DEFAULT_CHURCH_CONFIG.services,
+    DEFAULT_CHURCH_CONFIG.groups
+  );
+  assert.equal(merged.length, 6);
+
+  const sundayWorship = merged.find((item) => item.id === 'svc-sunday-worship');
+  assert.equal(sundayWorship?.location, 'Main Sanctuary');
+  assert.equal(sundayWorship?.leader, 'Pr. Jose CM');
+  assert.equal(sundayWorship?.category, 'Worship & Prayer');
+
+  const cottage = merged.find((item) => item.id === 'svc-cottage-meeting');
+  assert.equal(cottage?.location, 'Church Family Homes');
+  assert.equal(cottage?.leader, 'Pr. Jose CM');
+  assert.equal(cottage?.category, 'Bible Study');
+
+  const sundaySchool = merged.find((item) => item.id === 'svc-sunday-school');
+  assert.equal(sundaySchool?.location, 'Church Sanctuary & Classrooms');
+  assert.equal(sundaySchool?.leader, undefined);
+
+  const youth = merged.find((item) => item.id === 'svc-youth-meeting');
+  assert.equal(youth?.location, 'Church Hall, Athinilam');
+  assert.equal(youth?.leader, undefined);
+  assert.equal(youth?.category, 'Community');
+
+  assert.equal(filterScheduleItems(merged, 'All').length, 6);
+  assert.equal(filterScheduleItems(merged, 'Worship & Prayer').length, 3);
+  assert.equal(filterScheduleItems(merged, 'Bible Study').length, 2);
+  assert.equal(filterScheduleItems(merged, 'Community').length, 1);
+});
+
+test('buildUnifiedScheduleAndEvents merges dates, calendar payloads, special events, and WhatsApp links', () => {
+  const tuesdayIst = new Date('2026-12-01T04:00:00Z'); // Tue Dec 1, 9:30 AM IST
+  const specialChristmas = {
+    id: 'evt-christmas',
+    title: 'Christmas Watchnight & Carol Service',
+    date: '2026-12-24',
+    time: '9:00 PM – 11:59 PM',
+    location: 'MCC Athinilam Sanctuary',
+    category: 'Worship' as const,
+    description: 'Candlelight carols and midnight worship.',
+    rsvpCount: 15,
+    recurrence: { type: 'once' as const },
+  };
+
+  const unified = buildUnifiedScheduleAndEvents(
+    DEFAULT_CHURCH_CONFIG.services,
+    DEFAULT_CHURCH_CONFIG.groups,
+    [...DEFAULT_CHURCH_CONFIG.events, specialChristmas],
+    tuesdayIst
+  );
+
+  // Special event appears first + 6 core weekly schedule cards = 7
+  assert.equal(unified.length, 7);
+  assert.equal(unified[0].id, 'evt-christmas');
+  assert.equal(unified[0].isSpecialEvent, true);
+  assert.equal(unified[0].category, 'Special Events');
+
+  // Tuesday Ladies Prayer is today Dec 1 at 10 AM IST (hasn't ended yet at 9:30 AM IST)
+  const ladiesPrayer = unified.find((i) => i.id === 'svc-ladies-prayer');
+  assert.equal(ladiesPrayer?.nextDateIso, '2026-12-01');
+  assert.equal(ladiesPrayer?.monthShort, 'DEC');
+  assert.equal(ladiesPrayer?.dayNum, '01');
+  assert.equal(ladiesPrayer?.leader, 'Women’s Prayer Fellowship');
+
+  // Wednesday Cottage Meeting -> Dec 2 with RSVP count 24
+  const cottage = unified.find((i) => i.id === 'svc-cottage-meeting');
+  assert.equal(cottage?.nextDateIso, '2026-12-02');
+  assert.equal(cottage?.rsvpEventId, 'evt-cottage-prayer');
+  assert.equal(cottage?.rsvpCount, 24);
+
+  assert.equal(filterUnifiedSchedule(unified, 'Special Events').length, 1);
+  assert.equal(filterUnifiedSchedule(unified, 'Bible Study').length, 2);
+
+  // WhatsApp helper formats 10-digit Indian phone cleanly
+  assert.equal(
+    buildWhatsAppUrl('9446891508', 'Praise the Lord!'),
+    'https://wa.me/919446891508?text=Praise%20the%20Lord!'
+  );
+
+  // Noticeboard fields clamp cleanly
+  const clamped = clampChurchSettingsPayload(
+    {
+      ...DEFAULT_CHURCH_CONFIG,
+      weeklyVerse: 'Test verse',
+      weeklyVerseRef: 'Psalm 23:1',
+      cottageHostNote: 'Hosted at Joy Punnassery home',
+      churchNotice: 'Special prayer Friday',
+    },
+    'Mccathinilam1987@gmail.com'
+  );
+  assert.equal(clamped.weeklyVerse, 'Test verse');
+  assert.equal(clamped.weeklyVerseRef, 'Psalm 23:1');
+  assert.equal(clamped.cottageHostNote, 'Hosted at Joy Punnassery home');
+  assert.equal(clamped.churchNotice, 'Special prayer Friday');
+});
+
+test('searchChurchInfo finds matching services, noticeboard items, committee, and pages', async () => {
+  const { searchChurchInfo } = await import('./churchLogic');
+
+  const defaults = searchChurchInfo(DEFAULT_CHURCH_CONFIG, '');
+  assert.equal(defaults.length, 6);
+
+  const fastingMatches = searchChurchInfo(DEFAULT_CHURCH_CONFIG, 'fasting');
+  assert.ok(fastingMatches.some((item) => item.title === 'Fasting Prayer' && item.href === '#services'));
+
+  const galleryMatches = searchChurchInfo(DEFAULT_CHURCH_CONFIG, 'gallery');
+  assert.ok(galleryMatches.some((item) => item.href === '#gallery'));
+
+  const emptyMatches = searchChurchInfo(DEFAULT_CHURCH_CONFIG, 'xyznonexistent');
+  assert.equal(emptyMatches.length, 0);
+});

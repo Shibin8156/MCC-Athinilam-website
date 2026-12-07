@@ -16,12 +16,12 @@ import {
 import { Navbar } from './components/Navbar';
 import { HeroSection } from './components/HeroSection';
 import { WelcomeSection } from './components/WelcomeSection';
+import { WhatToExpectSection } from './components/WhatToExpectSection';
 import { ServiceTimesSection } from './components/ServiceTimesSection';
-import { GroupsSection } from './components/GroupsSection';
 import { PastorSection } from './components/PastorSection';
 import { CommitteeSection } from './components/CommitteeSection';
-import { DirectorySection } from './components/DirectorySection';
-import { EventsSection } from './components/EventsSection';
+import { NoticeboardSection } from './components/NoticeboardSection';
+import { HeritageGallerySection } from './components/HeritageGallerySection';
 import { ResourcesSection } from './components/ResourcesSection';
 import { NewsletterFooter } from './components/NewsletterFooter';
 import { VisitModal, VisitModalTab } from './components/VisitModal';
@@ -159,6 +159,7 @@ export default function App() {
         initials={church.shortInitials}
         foundedYear={church.foundedYear}
         onPlanVisit={() => openVisitModal('visit')}
+        onOpenAbout={() => setInfoModalMode({ kind: 'about' })}
       />
 
       <main className="flex-1">
@@ -174,14 +175,20 @@ export default function App() {
           onConnectUs={() => setInfoModalMode({ kind: 'clergy' })}
         />
 
-        <ServiceTimesSection
-          services={church.services}
-          onPlanVisitForService={(serviceId) => openVisitModal('visit', serviceId)}
+        <WhatToExpectSection
+          church={church}
+          onPlanVisit={() => openVisitModal('visit')}
+          onOpenLocation={() => setInfoModalMode({ kind: 'location' })}
         />
 
-        <GroupsSection
+        <ServiceTimesSection
+          services={church.services}
           groups={church.groups}
-          onRequestPrayer={() => openVisitModal('prayer')}
+          events={church.events}
+          churchName={church.churchName}
+          rsvpedEventIds={rsvpedEventIds}
+          onToggleRsvp={handleToggleRsvp}
+          onPlanVisitForService={(serviceId) => openVisitModal('visit', serviceId)}
           onJoinGroup={(groupName) =>
             openVisitModal(
               'visit',
@@ -189,6 +196,8 @@ export default function App() {
               `Interested in joining: ${groupName}`
             )
           }
+          onRequestPrayer={() => openVisitModal('prayer')}
+          onAddEventClick={() => openCustomize('events')}
         />
 
         {church.clergy[0] && (
@@ -207,12 +216,15 @@ export default function App() {
           churchName={church.churchName}
         />
 
-        <EventsSection
-          events={church.events}
+        <NoticeboardSection
+          church={church}
+          onRequestPrayer={() => openVisitModal('prayer')}
+          onWatchOnline={() => setInfoModalMode({ kind: 'livestream' })}
+        />
+
+        <HeritageGallerySection
           churchName={church.churchName}
-          rsvpedEventIds={rsvpedEventIds}
-          onToggleRsvp={handleToggleRsvp}
-          onAddEventClick={() => openCustomize('events')}
+          foundedYear={church.foundedYear}
         />
 
         <ResourcesSection
@@ -222,17 +234,6 @@ export default function App() {
           }
           onOpenWatchLive={() => setInfoModalMode({ kind: 'livestream' })}
         />
-
-        <DirectorySection
-          churchName={church.churchName}
-          malayalamName={church.malayalamName}
-          pastorName={church.clergy[0]?.name || 'Pr. Jose CM'}
-          pastorPhones={pastorPhones}
-          families={church.families}
-          privacyEnabled={church.directoryPrivacyEnabled !== false}
-          passcodeHash={church.directoryPasscodeHash}
-          isAdminSignedIn={isAdminSignedIn}
-        />
       </main>
 
       <NewsletterFooter
@@ -241,6 +242,8 @@ export default function App() {
         onOpenGiving={() => openVisitModal('giving')}
         onOpenVisit={() => openVisitModal('visit')}
         onOpenLocation={() => setInfoModalMode({ kind: 'location' })}
+        onOpenPrayer={() => openVisitModal('prayer')}
+        onOpenAbout={() => setInfoModalMode({ kind: 'about' })}
       />
 
       {visitModalOpen && (
@@ -257,6 +260,7 @@ export default function App() {
       <MediaModal
         mode={infoModalMode}
         church={church}
+        isAdminSignedIn={isAdminSignedIn}
         onClose={() => setInfoModalMode(null)}
         onPlanVisit={() => openVisitModal('visit')}
       />

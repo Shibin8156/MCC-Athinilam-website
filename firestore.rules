@@ -58,6 +58,7 @@ service cloud.firestore {
           'heroTitlePrefix',
           'heroTitleItalic', 'heroSubtitle', 'welcomeHeading', 'welcomeBody',
           'connectBody', 'directoryPrivacyEnabled', 'directoryPasscodeHash',
+          'weeklyVerse', 'weeklyVerseRef', 'cottageHostNote', 'churchNotice',
           'services', 'events', 'groups', 'resources', 'clergy',
           'committeeMembers', 'updatedBy', 'updatedAt'
         ])
@@ -87,6 +88,10 @@ service cloud.firestore {
         && (!('welcomeHeading' in data) || (data.welcomeHeading is string && data.welcomeHeading.size() <= 160))
         && (!('welcomeBody' in data) || (data.welcomeBody is string && data.welcomeBody.size() <= 1000))
         && (!('connectBody' in data) || (data.connectBody is string && data.connectBody.size() <= 1000))
+        && (!('weeklyVerse' in data) || (data.weeklyVerse is string && data.weeklyVerse.size() <= 500))
+        && (!('weeklyVerseRef' in data) || (data.weeklyVerseRef is string && data.weeklyVerseRef.size() <= 100))
+        && (!('cottageHostNote' in data) || (data.cottageHostNote is string && data.cottageHostNote.size() <= 320))
+        && (!('churchNotice' in data) || (data.churchNotice is string && data.churchNotice.size() <= 600))
         && (!('services' in data) || isBoundedMapList(data.services, 20))
         && (!('events' in data) || isBoundedMapList(data.events, 30))
         && (!('groups' in data) || isBoundedMapList(data.groups, 20))

@@ -9,6 +9,11 @@ export const CHURCH_IMAGES = {
   heroSanctuary: '/src/assets/images/hero_kerala_sanctuary_1795183956162.jpg',
   serviceSanctuary: '/src/assets/images/worship_hall_evening_1795087145055.jpg',
   studyLibrary: '/src/assets/images/pentecostal_bible_study_1795087124330.jpg',
+  worshipPraise: '/src/assets/images/pentecostal_worship_praise_1795094182437.jpg',
+  eventWorship: '/src/assets/images/pentecostal_sunday_worship_1796148250986.jpg',
+  eventStudy: '/src/assets/images/pentecostal_cottage_prayer_1796148251525.jpg',
+  eventFellowship: '/src/assets/images/pentecostal_youth_fellowship_1796148251950.jpg',
+  eventOutreach: '/src/assets/images/pentecostal_gospel_outreach_1796148253099.jpg',
   pastorJose: '/assets/aistudio/1795087825953_48f45005.png',
 } as const;
 
@@ -141,6 +146,7 @@ export const DEFAULT_CHURCH_CONFIG: ChurchConfig = {
       description:
         'Sunday worship from 8:30 AM to 11:30 AM led by Pr. Jose CM, followed by Sunday School from 11:45 AM to 12:30 PM.',
       rsvpCount: 42,
+      recurrence: { type: 'weekly', dayOfWeek: 0 },
     },
     {
       id: 'evt-cottage-prayer',
@@ -152,6 +158,7 @@ export const DEFAULT_CHURCH_CONFIG: ChurchConfig = {
       description:
         'Weekly Wednesday night cottage prayer meeting hosted in one of our church family homes with worship songs and Scripture sharing.',
       rsvpCount: 24,
+      recurrence: { type: 'weekly', dayOfWeek: 3 },
     },
     {
       id: 'evt-friday-fasting',
@@ -163,6 +170,7 @@ export const DEFAULT_CHURCH_CONFIG: ChurchConfig = {
       description:
         'Weekly Friday fasting prayer gathering from 10:30 AM to 12:30 PM lifting up our church families, community, and mission.',
       rsvpCount: 28,
+      recurrence: { type: 'weekly', dayOfWeek: 5 },
     },
     {
       id: 'evt-youth-meeting',
@@ -174,6 +182,7 @@ export const DEFAULT_CHURCH_CONFIG: ChurchConfig = {
       description:
         'Monthly 2nd Sunday afternoon gathering for young people featuring praise, Bible study, testimonies, and fellowship.',
       rsvpCount: 31,
+      recurrence: { type: 'monthly-nth', dayOfWeek: 0, nth: 2 },
     },
   ],
   resources: [

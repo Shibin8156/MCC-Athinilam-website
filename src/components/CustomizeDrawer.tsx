@@ -24,9 +24,15 @@ import {
   VisitSubmissionRecord,
 } from '../types/church';
 import {
+  decodeRecurrenceOption,
   deriveInitials,
+  encodeRecurrenceOption,
+  formatDisplayDate,
+  getEventRecurrence,
+  getNextUpcomingSundayIso,
   hashPasscode,
   isAuthorizedAdminEmail,
+  resolveEventNextDate,
   validateChurchProfilePatch,
 } from '../utils/churchLogic';
 import { signInChurchAdmin, signOutChurchAdmin } from '../firebase';
@@ -251,13 +257,14 @@ export const CustomizeDrawer: React.FC<CustomizeDrawerProps> = ({
   const handleAddEvent = () => {
     const next: ChurchEvent = {
       id: `evt-${Date.now()}`,
-      title: 'New Church Gathering',
-      date: '2026-12-20',
-      time: '6:00 PM',
-      location: 'Main Sanctuary',
+      title: 'Special Church Event',
+      date: getNextUpcomingSundayIso(),
+      time: '6:00 PM – 8:00 PM',
+      location: 'MCC Athinilam Sanctuary',
       category: 'Fellowship',
-      description: 'Add a short description for your church event.',
+      description: 'Add a short description for your special gathering.',
       rsvpCount: 0,
+      recurrence: { type: 'once' },
     };
     setDraft({ ...draft, events: [...draft.events, next] });
   };
@@ -753,6 +760,73 @@ export const CustomizeDrawer: React.FC<CustomizeDrawerProps> = ({
                     className="w-full px-3.5 py-2.5 text-sm border border-[#D4C9BA] focus:border-[#A07850] focus:outline-none"
                   />
                 </div>
+
+                <div className="pt-4 border-t border-[#EAE3D7] space-y-4">
+                  <p className="text-xs font-semibold uppercase tracking-[0.14em] text-[#85613E]">
+                    Weekly Scripture & Church Noticeboard
+                  </p>
+
+                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                    <div className="sm:col-span-2">
+                      <label htmlFor="cfg-weekly-verse" className="block text-xs font-semibold text-[#231F1D] mb-1">
+                        Weekly Bible Verse
+                      </label>
+                      <input
+                        id="cfg-weekly-verse"
+                        type="text"
+                        maxLength={500}
+                        value={draft.weeklyVerse || ''}
+                        onChange={(e) => setDraft({ ...draft, weeklyVerse: e.target.value })}
+                        placeholder="We preach Christ crucified—Christ the power of God, and the wisdom of God."
+                        className="w-full px-3.5 py-2.5 text-sm border border-[#D4C9BA] focus:border-[#A07850] focus:outline-none"
+                      />
+                    </div>
+                    <div>
+                      <label htmlFor="cfg-weekly-verse-ref" className="block text-xs font-semibold text-[#231F1D] mb-1">
+                        Scripture Reference
+                      </label>
+                      <input
+                        id="cfg-weekly-verse-ref"
+                        type="text"
+                        maxLength={100}
+                        value={draft.weeklyVerseRef || ''}
+                        onChange={(e) => setDraft({ ...draft, weeklyVerseRef: e.target.value })}
+                        placeholder="1 Corinthians 1:23–24"
+                        className="w-full px-3.5 py-2.5 text-sm border border-[#D4C9BA] focus:border-[#A07850] focus:outline-none"
+                      />
+                    </div>
+                  </div>
+
+                  <div>
+                    <label htmlFor="cfg-cottage-host" className="block text-xs font-semibold text-[#231F1D] mb-1">
+                      Wednesday Cottage Meeting Host Note
+                    </label>
+                    <textarea
+                      id="cfg-cottage-host"
+                      rows={2}
+                      maxLength={320}
+                      value={draft.cottageHostNote || ''}
+                      onChange={(e) => setDraft({ ...draft, cottageHostNote: e.target.value })}
+                      placeholder="This Wednesday at 7:00 PM at ..."
+                      className="w-full px-3.5 py-2.5 text-sm border border-[#D4C9BA] focus:border-[#A07850] focus:outline-none"
+                    />
+                  </div>
+
+                  <div>
+                    <label htmlFor="cfg-church-notice" className="block text-xs font-semibold text-[#231F1D] mb-1">
+                      Congregation Noticeboard Announcement
+                    </label>
+                    <textarea
+                      id="cfg-church-notice"
+                      rows={2}
+                      maxLength={600}
+                      value={draft.churchNotice || ''}
+                      onChange={(e) => setDraft({ ...draft, churchNotice: e.target.value })}
+                      placeholder="Weekly announcements for all church families..."
+                      className="w-full px-3.5 py-2.5 text-sm border border-[#D4C9BA] focus:border-[#A07850] focus:outline-none"
+                    />
+                  </div>
+                </div>
               </div>
             )}
 
@@ -1072,9 +1146,9 @@ export const CustomizeDrawer: React.FC<CustomizeDrawerProps> = ({
 
             {tab === 'events' && (
               <div className="space-y-4">
-                <div className="flex items-center justify-between">
+                <div className="flex flex-wrap items-center justify-between gap-3">
                   <p className="text-sm text-[#4A433E]">
-                    Edit or add upcoming gatherings for your church calendar.
+                    Weekly &amp; monthly recurring gatherings update their dates automatically after each event. Use <strong>Add Event</strong> for special one-time events.
                   </p>
                   <button
                     type="button"
@@ -1087,80 +1161,237 @@ export const CustomizeDrawer: React.FC<CustomizeDrawerProps> = ({
                 </div>
 
                 <div className="space-y-4">
-                  {draft.events.map((evt) => (
-                    <div
-                      key={evt.id}
-                      className="p-4 border border-[#E5DFD6] bg-[#F7F5F1] space-y-3"
-                    >
-                      <div className="flex items-center justify-between">
-                        <input
-                          type="text"
-                          aria-label="Event title"
-                          value={evt.title}
-                          onChange={(e) => {
-                            const updated = draft.events.map((item) =>
-                              item.id === evt.id ? { ...item, title: e.target.value } : item
-                            );
-                            setDraft({ ...draft, events: updated });
-                          }}
-                          className="flex-1 mr-3 px-3 py-1.5 text-sm font-semibold bg-white border border-[#D4C9BA]"
-                        />
-                        <button
-                          type="button"
-                          onClick={() =>
-                            setDraft({
-                              ...draft,
-                              events: draft.events.filter((item) => item.id !== evt.id),
-                            })
-                          }
-                          aria-label={`Delete ${evt.title}`}
-                          className="text-xs text-red-700 hover:text-red-900 inline-flex items-center gap-1 cursor-pointer"
-                        >
-                          <Trash2 className="w-3.5 h-3.5" />
-                          <span>Remove</span>
-                        </button>
-                      </div>
+                  {draft.events.map((evt) => {
+                    const recurrence = getEventRecurrence(evt);
+                    const encodedRecurrence = encodeRecurrenceOption(recurrence);
+                    const resolvedDate = resolveEventNextDate(evt);
+                    const resolvedDisplay = formatDisplayDate(resolvedDate);
+                    const standardOptions = [
+                      { value: 'once', label: 'Special / One-time Date' },
+                      { value: 'weekly:0', label: 'Every Sunday (Auto-updates)' },
+                      { value: 'weekly:1', label: 'Every Monday (Auto-updates)' },
+                      { value: 'weekly:2', label: 'Every Tuesday (Auto-updates)' },
+                      { value: 'weekly:3', label: 'Every Wednesday (Auto-updates)' },
+                      { value: 'weekly:4', label: 'Every Thursday (Auto-updates)' },
+                      { value: 'weekly:5', label: 'Every Friday (Auto-updates)' },
+                      { value: 'weekly:6', label: 'Every Saturday (Auto-updates)' },
+                      { value: 'monthly-nth:0:1', label: '1st Sunday of Month' },
+                      { value: 'monthly-nth:0:2', label: '2nd Sunday of Month' },
+                      { value: 'monthly-nth:0:3', label: '3rd Sunday of Month' },
+                      { value: 'monthly-nth:0:4', label: '4th Sunday of Month' },
+                      { value: 'monthly-nth:0:-1', label: 'Last Sunday of Month' },
+                    ];
+                    const hasMatchingOption = standardOptions.some(
+                      (opt) => opt.value === encodedRecurrence
+                    );
 
-                      <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                        <input
-                          type="date"
-                          aria-label="Event date"
-                          value={evt.date}
-                          onChange={(e) => {
-                            const updated = draft.events.map((item) =>
-                              item.id === evt.id ? { ...item, date: e.target.value } : item
-                            );
-                            setDraft({ ...draft, events: updated });
-                          }}
-                          className="px-3 py-2 text-sm bg-white border border-[#D4C9BA] tabular-nums"
-                        />
-                        <input
-                          type="text"
-                          aria-label="Event time"
-                          value={evt.time}
-                          onChange={(e) => {
-                            const updated = draft.events.map((item) =>
-                              item.id === evt.id ? { ...item, time: e.target.value } : item
-                            );
-                            setDraft({ ...draft, events: updated });
-                          }}
-                          className="px-3 py-2 text-sm bg-white border border-[#D4C9BA]"
-                        />
-                        <input
-                          type="text"
-                          aria-label="Event location"
-                          value={evt.location}
-                          onChange={(e) => {
-                            const updated = draft.events.map((item) =>
-                              item.id === evt.id ? { ...item, location: e.target.value } : item
-                            );
-                            setDraft({ ...draft, events: updated });
-                          }}
-                          className="px-3 py-2 text-sm bg-white border border-[#D4C9BA]"
-                        />
+                    return (
+                      <div
+                        key={evt.id}
+                        className="p-4 border border-[#E5DFD6] bg-[#F7F5F1] space-y-3"
+                      >
+                        <div className="flex items-center justify-between">
+                          <input
+                            type="text"
+                            aria-label="Event title"
+                            value={evt.title}
+                            onChange={(e) => {
+                              const updated = draft.events.map((item) =>
+                                item.id === evt.id ? { ...item, title: e.target.value } : item
+                              );
+                              setDraft({ ...draft, events: updated });
+                            }}
+                            className="flex-1 mr-3 px-3 py-1.5 text-sm font-semibold bg-white border border-[#D4C9BA]"
+                          />
+                          <button
+                            type="button"
+                            onClick={() =>
+                              setDraft({
+                                ...draft,
+                                events: draft.events.filter((item) => item.id !== evt.id),
+                              })
+                            }
+                            aria-label={`Delete ${evt.title}`}
+                            className="text-xs text-red-700 hover:text-red-900 inline-flex items-center gap-1 cursor-pointer"
+                          >
+                            <Trash2 className="w-3.5 h-3.5" />
+                            <span>Remove</span>
+                          </button>
+                        </div>
+
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                          <div>
+                            <label
+                              htmlFor={`evt-schedule-${evt.id}`}
+                              className="block text-[11px] font-semibold text-[#4A433E] mb-1"
+                            >
+                              Schedule Rule
+                            </label>
+                            <select
+                              id={`evt-schedule-${evt.id}`}
+                              aria-label="Event schedule"
+                              value={encodedRecurrence}
+                              onChange={(e) => {
+                                const nextRecurrence = decodeRecurrenceOption(e.target.value);
+                                const updated = draft.events.map((item) => {
+                                  if (item.id !== evt.id) return item;
+                                  const nextDate = resolveEventNextDate({
+                                    ...item,
+                                    recurrence: nextRecurrence,
+                                  });
+                                  return {
+                                    ...item,
+                                    recurrence: nextRecurrence,
+                                    date: nextDate,
+                                  };
+                                });
+                                setDraft({ ...draft, events: updated });
+                              }}
+                              className="w-full px-3 py-2 text-sm bg-white border border-[#D4C9BA]"
+                            >
+                              {!hasMatchingOption && (
+                                <option value={encodedRecurrence}>Custom Recurring Rule</option>
+                              )}
+                              {standardOptions.map((opt) => (
+                                <option key={opt.value} value={opt.value}>
+                                  {opt.label}
+                                </option>
+                              ))}
+                            </select>
+                          </div>
+
+                          <div>
+                            <label
+                              htmlFor={`evt-category-${evt.id}`}
+                              className="block text-[11px] font-semibold text-[#4A433E] mb-1"
+                            >
+                              Category
+                            </label>
+                            <select
+                              id={`evt-category-${evt.id}`}
+                              aria-label="Event category"
+                              value={evt.category}
+                              onChange={(e) => {
+                                const category = e.target.value as ChurchEvent['category'];
+                                const updated = draft.events.map((item) =>
+                                  item.id === evt.id ? { ...item, category } : item
+                                );
+                                setDraft({ ...draft, events: updated });
+                              }}
+                              className="w-full px-3 py-2 text-sm bg-white border border-[#D4C9BA]"
+                            >
+                              <option value="Worship">Worship</option>
+                              <option value="Study">Study</option>
+                              <option value="Fellowship">Fellowship</option>
+                              <option value="Outreach">Outreach</option>
+                            </select>
+                          </div>
+                        </div>
+
+                        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                          <div>
+                            <label
+                              htmlFor={`evt-date-${evt.id}`}
+                              className="block text-[11px] font-semibold text-[#4A433E] mb-1"
+                            >
+                              {recurrence.type === 'once' ? 'Special Event Date' : 'Next Upcoming Date'}
+                            </label>
+                            {recurrence.type === 'once' ? (
+                              <input
+                                id={`evt-date-${evt.id}`}
+                                type="date"
+                                aria-label="Event date"
+                                value={evt.date}
+                                onChange={(e) => {
+                                  const updated = draft.events.map((item) =>
+                                    item.id === evt.id ? { ...item, date: e.target.value } : item
+                                  );
+                                  setDraft({ ...draft, events: updated });
+                                }}
+                                className="w-full px-3 py-2 text-sm bg-white border border-[#D4C9BA] tabular-nums"
+                              />
+                            ) : (
+                              <div
+                                id={`evt-date-${evt.id}`}
+                                className="px-3 py-2 text-xs bg-white/80 border border-[#E5DFD6] text-[#231F1D] tabular-nums"
+                              >
+                                <span className="font-semibold block">{resolvedDisplay.fullFormatted}</span>
+                                <span className="text-[11px] text-[#85613E]">
+                                  Auto-updates after event
+                                </span>
+                              </div>
+                            )}
+                          </div>
+
+                          <div>
+                            <label
+                              htmlFor={`evt-time-${evt.id}`}
+                              className="block text-[11px] font-semibold text-[#4A433E] mb-1"
+                            >
+                              Time (IST)
+                            </label>
+                            <input
+                              id={`evt-time-${evt.id}`}
+                              type="text"
+                              aria-label="Event time"
+                              value={evt.time}
+                              onChange={(e) => {
+                                const updated = draft.events.map((item) =>
+                                  item.id === evt.id ? { ...item, time: e.target.value } : item
+                                );
+                                setDraft({ ...draft, events: updated });
+                              }}
+                              className="w-full px-3 py-2 text-sm bg-white border border-[#D4C9BA]"
+                            />
+                          </div>
+
+                          <div>
+                            <label
+                              htmlFor={`evt-loc-${evt.id}`}
+                              className="block text-[11px] font-semibold text-[#4A433E] mb-1"
+                            >
+                              Location
+                            </label>
+                            <input
+                              id={`evt-loc-${evt.id}`}
+                              type="text"
+                              aria-label="Event location"
+                              value={evt.location}
+                              onChange={(e) => {
+                                const updated = draft.events.map((item) =>
+                                  item.id === evt.id ? { ...item, location: e.target.value } : item
+                                );
+                                setDraft({ ...draft, events: updated });
+                              }}
+                              className="w-full px-3 py-2 text-sm bg-white border border-[#D4C9BA]"
+                            />
+                          </div>
+                        </div>
+
+                        <div>
+                          <label
+                            htmlFor={`evt-desc-${evt.id}`}
+                            className="block text-[11px] font-semibold text-[#4A433E] mb-1"
+                          >
+                            Description
+                          </label>
+                          <input
+                            id={`evt-desc-${evt.id}`}
+                            type="text"
+                            aria-label="Event description"
+                            value={evt.description}
+                            onChange={(e) => {
+                              const updated = draft.events.map((item) =>
+                                item.id === evt.id ? { ...item, description: e.target.value } : item
+                              );
+                              setDraft({ ...draft, events: updated });
+                            }}
+                            className="w-full px-3 py-2 text-sm bg-white border border-[#D4C9BA]"
+                          />
+                        </div>
                       </div>
-                    </div>
-                  ))}
+                    );
+                  })}
                 </div>
               </div>
             )}
