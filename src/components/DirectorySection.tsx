@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Phone, Search, FileText, X, Lock, Unlock, ShieldCheck } from 'lucide-react';
+import { ArrowLeft, Phone, Search, FileText, X, Lock, Unlock, ShieldCheck } from 'lucide-react';
 import { FamilyMember } from '../types/church';
 import { CHURCH_IMAGES } from '../data/defaultChurch';
 import {
@@ -23,6 +23,8 @@ interface DirectorySectionProps {
   passcodeHash?: string;
   isAdminSignedIn?: boolean;
   embedded?: boolean;
+  defaultExpanded?: boolean;
+  onBackHome?: () => void;
 }
 
 export const DirectorySection: React.FC<DirectorySectionProps> = ({
@@ -35,10 +37,12 @@ export const DirectorySection: React.FC<DirectorySectionProps> = ({
   passcodeHash,
   isAdminSignedIn = false,
   embedded = false,
+  defaultExpanded = false,
+  onBackHome,
 }) => {
   const [query, setQuery] = useState('');
   const [roleFilter, setRoleFilter] = useState<'All' | 'Pastor'>('All');
-  const [showAll, setShowAll] = useState(false);
+  const [showAll, setShowAll] = useState(defaultExpanded);
   const [sheetOpen, setSheetOpen] = useState(false);
 
   const [sessionUnlocked, setSessionUnlocked] = useState<boolean>(() => {
@@ -150,6 +154,7 @@ export const DirectorySection: React.FC<DirectorySectionProps> = ({
   };
 
   const WrapperTag = embedded ? 'div' : 'section';
+  const HeadingTag = onBackHome ? 'h1' : 'h2';
   const wrapperProps = embedded
     ? {
         id: 'directory',
@@ -157,22 +162,37 @@ export const DirectorySection: React.FC<DirectorySectionProps> = ({
       }
     : {
         id: 'directory',
-        className: 'bg-[#F7F5F1] pt-12 lg:pt-16 pb-20 lg:pb-24',
+        className: onBackHome
+          ? 'bg-[#F7F5F1] pt-28 lg:pt-32 pb-20 lg:pb-24 min-h-[75vh]'
+          : 'bg-[#F7F5F1] pt-12 lg:pt-16 pb-20 lg:pb-24',
       };
 
   return (
     <WrapperTag {...wrapperProps}>
       <div className={embedded ? '' : 'max-w-6xl mx-auto px-6 lg:px-10'}>
+        {!embedded && onBackHome && (
+          <button
+            type="button"
+            onClick={onBackHome}
+            className="inline-flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.14em] text-[#85613E] hover:text-[#231F1D] mb-6 cursor-pointer transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#A07850] rounded-sm"
+          >
+            <ArrowLeft className="w-3.5 h-3.5" aria-hidden="true" />
+            <span>Back to Church Home</span>
+          </button>
+        )}
+
         {/* Section Header */}
-        <div className="flex flex-col lg:flex-row lg:items-end lg:justify-between gap-4 mb-5">
+        <div className="flex flex-col lg:flex-row lg:items-end lg:justify-between gap-4 mb-6">
           <div>
             <p className="text-xs uppercase tracking-[0.18em] text-[#85613E] font-medium mb-1.5">
               {malayalamName} · {families.length} Church Households
             </p>
-            <h2 className="font-serif text-3xl sm:text-4xl font-normal text-[#231F1D]">
-              Church Members & Family Directory
-            </h2>
-            <p className="mt-1.5 text-sm text-[#4A433E]">
+            {!embedded && (
+              <HeadingTag className="font-serif text-3xl sm:text-4xl lg:text-[42px] leading-[1.15] font-normal text-[#231F1D]">
+                Church Members & Family Directory
+              </HeadingTag>
+            )}
+            <p className="mt-1 text-sm text-[#4A433E]">
               Shepherded by <strong className="font-semibold text-[#231F1D]">{pastorName}</strong>
               <span aria-hidden="true" className="mx-2 text-[#B8AA99]">·</span>
               <span className="tabular-nums">
@@ -238,32 +258,34 @@ export const DirectorySection: React.FC<DirectorySectionProps> = ({
                 </button>
               )
             ) : (
-              <form onSubmit={handleUnlock} className="flex flex-wrap items-center gap-2">
-                <label htmlFor="directory-passcode" className="sr-only">
-                  Member Passcode
-                </label>
-                <input
-                  id="directory-passcode"
-                  type="password"
-                  autoComplete="off"
-                  value={passcodeInput}
-                  onChange={(e) => {
-                    setPasscodeInput(e.target.value);
-                    if (passcodeError) setPasscodeError('');
-                  }}
-                  placeholder="Member passcode"
-                  className="w-40 px-3.5 py-1.5 text-xs bg-[#F7F5F1] border border-[#D4C9BA] focus:border-[#A07850] focus:outline-none rounded-xl"
-                />
-                <button
-                  type="submit"
-                  disabled={checkingPasscode}
-                  className="btn-modern btn-sheen inline-flex items-center gap-1.5 px-4 py-1.5 text-xs font-semibold uppercase tracking-[0.12em] text-white bg-[#A07850] hover:bg-[#85613E] disabled:opacity-60 rounded-full whitespace-nowrap cursor-pointer"
-                >
-                  <Unlock className="w-3 h-3" aria-hidden="true" />
-                  <span>{checkingPasscode ? 'Checking...' : 'Unlock Contacts'}</span>
-                </button>
+              <form onSubmit={handleUnlock} className="flex flex-col items-start lg:items-end gap-1.5 shrink-0">
+                <div className="flex flex-wrap sm:flex-nowrap items-center gap-2">
+                  <label htmlFor="directory-passcode" className="sr-only">
+                    Member Passcode
+                  </label>
+                  <input
+                    id="directory-passcode"
+                    type="password"
+                    autoComplete="off"
+                    value={passcodeInput}
+                    onChange={(e) => {
+                      setPasscodeInput(e.target.value);
+                      if (passcodeError) setPasscodeError('');
+                    }}
+                    placeholder="Member passcode"
+                    className="w-40 px-3.5 py-2 text-xs bg-[#F7F5F1] border border-[#D4C9BA] focus:border-[#A07850] focus:outline-none rounded-xl"
+                  />
+                  <button
+                    type="submit"
+                    disabled={checkingPasscode}
+                    className="btn-modern btn-sheen inline-flex items-center gap-1.5 px-4 py-2 text-xs font-semibold uppercase tracking-[0.12em] text-white bg-[#A07850] hover:bg-[#85613E] disabled:opacity-60 rounded-full whitespace-nowrap shrink-0 cursor-pointer"
+                  >
+                    <Unlock className="w-3 h-3" aria-hidden="true" />
+                    <span>{checkingPasscode ? 'Checking...' : 'Unlock Contacts'}</span>
+                  </button>
+                </div>
                 {passcodeError && (
-                  <p className="w-full text-xs text-red-700">{passcodeError}</p>
+                  <p className="text-xs text-red-700">{passcodeError}</p>
                 )}
               </form>
             )}

@@ -278,6 +278,17 @@ export function deriveInitials(churchName: string): string {
   return `${words[0][0]}${words[1][0]}`.toUpperCase();
 }
 
+export function normalizeChurchWording(text: string): string {
+  return text
+    .replace(/Malayalam\s*(?:&|and)\s*English/gi, 'Malayalam')
+    .replace(/\bBilingual\b/gi, 'Malayalam')
+    .replace(/Church Sanctuary\s*&\s*Classrooms/gi, 'Church Hall & Classrooms')
+    .replace(/MCC Athinilam Sanctuary/gi, 'MCC Athinilam Church')
+    .replace(/Main Sanctuary/gi, 'Main Church')
+    .replace(/\bSanctuary\b/gi, 'Church')
+    .replace(/\bParish\b/gi, 'Church');
+}
+
 export function mergeChurchConfig(raw: unknown): ChurchConfig {
   if (!raw || typeof raw !== 'object') {
     return DEFAULT_CHURCH_CONFIG;
@@ -285,7 +296,7 @@ export function mergeChurchConfig(raw: unknown): ChurchConfig {
   const obj = raw as Partial<ChurchConfig>;
   const resolvedAddress =
     typeof obj.address === 'string' && obj.address.trim()
-      ? obj.address
+      ? normalizeChurchWording(obj.address)
       : DEFAULT_CHURCH_CONFIG.address;
   const resolvedEmail =
     typeof obj.email === 'string' && isValidEmail(obj.email)
@@ -300,39 +311,64 @@ export function mergeChurchConfig(raw: unknown): ChurchConfig {
       ? obj.clergy
       : DEFAULT_CHURCH_CONFIG.clergy;
 
+  const rawServices =
+    Array.isArray(obj.services) && obj.services.length > 0
+      ? obj.services
+      : DEFAULT_CHURCH_CONFIG.services;
+
+  const rawGroups =
+    Array.isArray(obj.groups) && obj.groups.length > 0
+      ? obj.groups
+      : DEFAULT_CHURCH_CONFIG.groups;
+
   return {
     ...DEFAULT_CHURCH_CONFIG,
     ...obj,
+    churchName: normalizeChurchWording(obj.churchName ?? DEFAULT_CHURCH_CONFIG.churchName),
+    heroSubtitle: normalizeChurchWording(obj.heroSubtitle ?? DEFAULT_CHURCH_CONFIG.heroSubtitle),
+    welcomeBody: normalizeChurchWording(obj.welcomeBody ?? DEFAULT_CHURCH_CONFIG.welcomeBody),
+    connectBody: normalizeChurchWording(obj.connectBody ?? DEFAULT_CHURCH_CONFIG.connectBody),
+    address: resolvedAddress,
     email: resolvedEmail,
     logoUrl: sanitizeSafeAssetUrl(obj.logoUrl, DEFAULT_CHURCH_CONFIG.logoUrl ?? ''),
     mapsQuery: resolveChurchMapsUrl(
       typeof obj.mapsQuery === 'string' ? obj.mapsQuery : undefined,
       resolvedAddress
     ),
-    services:
-      Array.isArray(obj.services) && obj.services.length > 0
-        ? obj.services
-        : DEFAULT_CHURCH_CONFIG.services,
+    services: rawServices.map((svc) => ({
+      ...svc,
+      title: normalizeChurchWording(svc.title),
+      notes: svc.notes ? normalizeChurchWording(svc.notes) : svc.notes,
+    })),
     events: (Array.isArray(obj.events) ? obj.events : DEFAULT_CHURCH_CONFIG.events).map(
       (evt) => ({
         ...evt,
+        title: normalizeChurchWording(evt.title),
+        location: normalizeChurchWording(evt.location),
+        description: normalizeChurchWording(evt.description),
         recurrence: getEventRecurrence(evt),
       })
     ),
     resources: rawResources.map((res, idx) => ({
       ...res,
+      title: normalizeChurchWording(res.title),
+      description: normalizeChurchWording(res.description),
+      summaryNotes: res.summaryNotes ? normalizeChurchWording(res.summaryNotes) : res.summaryNotes,
       thumbnail: sanitizeSafeAssetUrl(
         res.thumbnail,
         DEFAULT_CHURCH_CONFIG.resources[idx]?.thumbnail ??
           DEFAULT_CHURCH_CONFIG.resources[0].thumbnail
       ),
     })),
-    groups:
-      Array.isArray(obj.groups) && obj.groups.length > 0
-        ? obj.groups
-        : DEFAULT_CHURCH_CONFIG.groups,
+    groups: rawGroups.map((grp) => ({
+      ...grp,
+      name: normalizeChurchWording(grp.name),
+      location: normalizeChurchWording(grp.location),
+      description: normalizeChurchWording(grp.description),
+    })),
     clergy: rawClergy.map((member, idx) => ({
       ...member,
+      bio: normalizeChurchWording(member.bio),
       photoUrl: member.photoUrl
         ? sanitizeSafeAssetUrl(
             member.photoUrl,
@@ -349,7 +385,7 @@ export function mergeChurchConfig(raw: unknown): ChurchConfig {
         : DEFAULT_CHURCH_CONFIG.families,
     weeklyVerse:
       typeof obj.weeklyVerse === 'string' && obj.weeklyVerse.trim()
-        ? obj.weeklyVerse.trim()
+        ? normalizeChurchWording(obj.weeklyVerse.trim())
         : DEFAULT_CHURCH_CONFIG.weeklyVerse,
     weeklyVerseRef:
       typeof obj.weeklyVerseRef === 'string' && obj.weeklyVerseRef.trim()
@@ -357,11 +393,11 @@ export function mergeChurchConfig(raw: unknown): ChurchConfig {
         : DEFAULT_CHURCH_CONFIG.weeklyVerseRef,
     cottageHostNote:
       typeof obj.cottageHostNote === 'string' && obj.cottageHostNote.trim()
-        ? obj.cottageHostNote.trim()
+        ? normalizeChurchWording(obj.cottageHostNote.trim())
         : DEFAULT_CHURCH_CONFIG.cottageHostNote,
     churchNotice:
       typeof obj.churchNotice === 'string' && obj.churchNotice.trim()
-        ? obj.churchNotice.trim()
+        ? normalizeChurchWording(obj.churchNotice.trim())
         : DEFAULT_CHURCH_CONFIG.churchNotice,
   };
 }
@@ -457,7 +493,7 @@ export function mergeServicesWithGroups(
       duration: service.duration,
       notes: service.notes || matchedGroup?.description,
       category,
-      location: matchedGroup?.location || (isSundayWorship ? 'Main Sanctuary' : undefined),
+      location: matchedGroup?.location || (isSundayWorship ? 'Main Church' : undefined),
       leader: matchedGroup?.leader || (isSundayWorship ? 'Pr. Jose CM' : undefined),
       matchedGroupName: matchedGroup?.name,
     };
@@ -594,7 +630,7 @@ export function buildUnifiedScheduleAndEvents(
           time: service.time,
           location:
             matchedGroup?.location ||
-            (service.id === 'svc-sunday-worship' ? 'Main Sanctuary' : 'MCC Athinilam Sanctuary'),
+            (service.id === 'svc-sunday-worship' ? 'Main Church' : 'MCC Athinilam Church'),
           category:
             matchedGroup?.category === 'Bible Study'
               ? 'Study'
@@ -623,7 +659,7 @@ export function buildUnifiedScheduleAndEvents(
       description: service.notes || matchedGroup?.description || '',
       category: matchedGroup?.category ?? inferScheduleCategory(service.title),
       isSpecialEvent: false,
-      location: matchedGroup?.location || (isSundayWorship ? 'Main Sanctuary' : undefined),
+      location: matchedGroup?.location || (isSundayWorship ? 'Main Church' : undefined),
       leader: matchedGroup?.leader || (isSundayWorship ? 'Pr. Jose CM' : undefined),
       serviceId: service.id,
       rsvpEventId: matchedEvent?.id ?? service.id,
@@ -726,6 +762,26 @@ export function filterUnifiedSchedule(
   category: string
 ): UnifiedScheduleEntry[] {
   if (category === 'All') return items;
+  if (category === 'Sunday Meeting') {
+    return items.filter((item) => {
+      if (item.isSpecialEvent) return false;
+      const rec = item.calendarEvent.recurrence;
+      if (rec && rec.type !== 'once') {
+        return rec.dayOfWeek === 0;
+      }
+      return item.weekdayShort === 'SUN';
+    });
+  }
+  if (category === 'Weekly Meeting') {
+    return items.filter((item) => {
+      if (item.isSpecialEvent) return false;
+      const rec = item.calendarEvent.recurrence;
+      if (rec && rec.type !== 'once') {
+        return rec.dayOfWeek !== 0;
+      }
+      return item.weekdayShort !== 'SUN';
+    });
+  }
   return items.filter((item) => item.category === category);
 }
 
@@ -790,7 +846,7 @@ export function searchChurchInfo(
     },
     {
       id: 'page-gallery',
-      title: 'Sanctuary & Heritage Photo Gallery',
+      title: 'Church & Heritage Photo Gallery',
       subtitle: `Photos of ${church.shortName || church.churchName} since ${church.foundedYear}`,
       category: 'Page',
       href: '#gallery',

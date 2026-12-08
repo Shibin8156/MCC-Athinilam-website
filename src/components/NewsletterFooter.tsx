@@ -32,6 +32,7 @@ interface NewsletterFooterProps {
   onOpenLocation: () => void;
   onOpenPrayer: () => void;
   onOpenAbout: () => void;
+  onNavigateHomeSection?: (hash: string) => void;
 }
 
 export const NewsletterFooter: React.FC<NewsletterFooterProps> = ({
@@ -42,6 +43,7 @@ export const NewsletterFooter: React.FC<NewsletterFooterProps> = ({
   onOpenLocation,
   onOpenPrayer,
   onOpenAbout,
+  onNavigateHomeSection,
 }) => {
   const [email, setEmail] = useState('');
   const [error, setError] = useState('');
@@ -403,11 +405,29 @@ export const NewsletterFooter: React.FC<NewsletterFooterProps> = ({
               >
                 {isMl ? 'സഭയെക്കുറിച്ച്' : 'About the church'}
               </button>
-              <a href="#services" className="hover:text-[#10322A] transition-colors">
+              <a
+                href="#services"
+                onClick={(e) => {
+                  if (onNavigateHomeSection) {
+                    e.preventDefault();
+                    onNavigateHomeSection('#services');
+                  }
+                }}
+                className="hover:text-[#10322A] transition-colors"
+              >
                 {isMl ? 'ആരാധനയും ശുശ്രൂഷകളും' : 'Worship & ministries'}
               </a>
 
-              <a href="#services" className="hover:text-[#10322A] transition-colors">
+              <a
+                href="#services"
+                onClick={(e) => {
+                  if (onNavigateHomeSection) {
+                    e.preventDefault();
+                    onNavigateHomeSection('#services');
+                  }
+                }}
+                className="hover:text-[#10322A] transition-colors"
+              >
                 {isMl ? 'പ്രത്യേക യോഗങ്ങൾ' : 'Events'}
               </a>
               <button
@@ -418,17 +438,53 @@ export const NewsletterFooter: React.FC<NewsletterFooterProps> = ({
                 {isMl ? 'പ്രാർത്ഥനാ സഹായം' : 'Request prayer'}
               </button>
 
-              <a href="#media" className="hover:text-[#10322A] transition-colors">
+              <a
+                href="#media"
+                onClick={(e) => {
+                  if (onNavigateHomeSection) {
+                    e.preventDefault();
+                    onNavigateHomeSection('#media');
+                  }
+                }}
+                className="hover:text-[#10322A] transition-colors"
+              >
                 {isMl ? 'സന്ദേശങ്ങൾ' : 'Sermons'}
               </a>
-              <a href="#gallery" className="hover:text-[#10322A] transition-colors">
+              <a
+                href="#gallery"
+                onClick={(e) => {
+                  if (onNavigateHomeSection) {
+                    e.preventDefault();
+                    onNavigateHomeSection('#gallery');
+                  }
+                }}
+                className="hover:text-[#10322A] transition-colors"
+              >
                 {isMl ? 'ഫോട്ടോ ഗാലറി' : 'Photo gallery'}
               </a>
 
-              <a href="#media" className="hover:text-[#10322A] transition-colors">
+              <a
+                href="#media"
+                onClick={(e) => {
+                  if (onNavigateHomeSection) {
+                    e.preventDefault();
+                    onNavigateHomeSection('#media');
+                  }
+                }}
+                className="hover:text-[#10322A] transition-colors"
+              >
                 {isMl ? 'പഠന വിഭവങ്ങൾ' : 'Media & resources'}
               </a>
-              <a href="#committee" className="hover:text-[#10322A] transition-colors">
+              <a
+                href="#committee"
+                onClick={(e) => {
+                  if (onNavigateHomeSection) {
+                    e.preventDefault();
+                    onNavigateHomeSection('#committee');
+                  }
+                }}
+                className="hover:text-[#10322A] transition-colors"
+              >
                 {isMl ? 'സഭാ കമ്മിറ്റി' : 'Church committee'}
               </a>
             </nav>
@@ -520,7 +576,13 @@ export const NewsletterFooter: React.FC<NewsletterFooterProps> = ({
                     <a
                       key={item.id}
                       href={item.href}
-                      onClick={() => setFinderOpen(false)}
+                      onClick={(e) => {
+                        setFinderOpen(false);
+                        if (onNavigateHomeSection) {
+                          e.preventDefault();
+                          onNavigateHomeSection(item.href);
+                        }
+                      }}
                       className="flex items-center justify-between gap-3 py-3 px-2 rounded-xl hover:bg-[#F4F5F0] transition-colors"
                     >
                       <div className="min-w-0">

@@ -20,11 +20,11 @@ export const HeroSection: React.FC<HeroSectionProps> = ({
 
   return (
     <section id="top" className="relative bg-white">
-      {/* Full-bleed Sanctuary Hero Stage */}
+      {/* Full-bleed Church Hero Stage */}
       <div className="relative bg-[#1B1510] min-h-[610px] sm:min-h-[690px] lg:min-h-[780px] flex items-center overflow-hidden">
         <img
           src={CHURCH_IMAGES.heroSanctuary}
-          alt={`${church.churchName} sanctuary with open Bible on wooden lectern`}
+          alt={`${church.churchName} worship hall with open Bible on wooden lectern`}
           referrerPolicy="no-referrer"
           className="absolute inset-0 w-full h-full object-cover object-center scale-[1.01]"
         />

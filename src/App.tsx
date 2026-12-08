@@ -20,6 +20,7 @@ import { WhatToExpectSection } from './components/WhatToExpectSection';
 import { ServiceTimesSection } from './components/ServiceTimesSection';
 import { PastorSection } from './components/PastorSection';
 import { CommitteeSection } from './components/CommitteeSection';
+import { DirectorySection } from './components/DirectorySection';
 import { NoticeboardSection } from './components/NoticeboardSection';
 import { HeritageGallerySection } from './components/HeritageGallerySection';
 import { ResourcesSection } from './components/ResourcesSection';
@@ -61,6 +62,8 @@ export default function App() {
   const [preselectedServiceId, setPreselectedServiceId] = useState<string | undefined>();
   const [visitInitialNote, setVisitInitialNote] = useState<string | undefined>();
 
+  const [activeView, setActiveView] = useState<'home' | 'members' | 'committee'>('home');
+  const [scheduleCategory, setScheduleCategory] = useState<string>('All');
   const [infoModalMode, setInfoModalMode] = useState<InfoModalMode>(null);
   const [customizeOpen, setCustomizeOpen] = useState(false);
   const [customizeInitialTab, setCustomizeInitialTab] =
@@ -69,6 +72,50 @@ export default function App() {
   const openCustomize = (tab: CustomizeEditorTab = 'inbox') => {
     setCustomizeInitialTab(tab);
     setCustomizeOpen(true);
+  };
+
+  const openMembersFullView = () => {
+    setInfoModalMode(null);
+    setActiveView('members');
+    window.scrollTo({ top: 0, behavior: 'auto' });
+  };
+
+  const openCommitteeFullView = () => {
+    setInfoModalMode(null);
+    setActiveView('committee');
+    window.scrollTo({ top: 0, behavior: 'auto' });
+  };
+
+  const navigateHomeSection = (hash: string) => {
+    if (hash === '#committee') {
+      openCommitteeFullView();
+      return;
+    }
+    setInfoModalMode(null);
+    const scrollToTarget = () => {
+      if (!hash || hash === '#top') {
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+        return;
+      }
+      const el = document.querySelector(hash);
+      if (el) {
+        el.scrollIntoView({ behavior: 'smooth' });
+      }
+    };
+
+    if (activeView !== 'home') {
+      setActiveView('home');
+      window.requestAnimationFrame(() => {
+        window.requestAnimationFrame(scrollToTarget);
+      });
+    } else {
+      scrollToTarget();
+    }
+  };
+
+  const handleOpenEventsSchedule = (filter: 'Sunday Meeting' | 'Weekly Meeting') => {
+    setScheduleCategory(filter);
+    navigateHomeSection('#services');
   };
 
   // Listen to Firebase Auth and Cloud Firestore Public Church Settings
@@ -158,82 +205,109 @@ export default function App() {
         logoUrl={church.logoUrl}
         initials={church.shortInitials}
         foundedYear={church.foundedYear}
+        forceSolid={activeView !== 'home'}
         onPlanVisit={() => openVisitModal('visit')}
-        onOpenAbout={() => setInfoModalMode({ kind: 'about' })}
+        onOpenAbout={(tab) => setInfoModalMode({ kind: 'about', tab })}
+        onOpenEventsSchedule={handleOpenEventsSchedule}
+        onOpenMinistries={() => setInfoModalMode({ kind: 'ministries' })}
+        onOpenSermons={() => setInfoModalMode({ kind: 'sermons' })}
+        onOpenCommittee={openCommitteeFullView}
+        onOpenMembers={openMembersFullView}
+        onNavigateHomeSection={navigateHomeSection}
       />
 
       <main className="flex-1">
-        <HeroSection
-          church={church}
-          onPlanVisit={() => openVisitModal('visit')}
-          onWatchOnline={() => setInfoModalMode({ kind: 'livestream' })}
-        />
-
-        <WelcomeSection
-          church={church}
-          onAboutUs={() => setInfoModalMode({ kind: 'about' })}
-          onConnectUs={() => setInfoModalMode({ kind: 'clergy' })}
-        />
-
-        <WhatToExpectSection
-          church={church}
-          onPlanVisit={() => openVisitModal('visit')}
-          onOpenLocation={() => setInfoModalMode({ kind: 'location' })}
-        />
-
-        <ServiceTimesSection
-          services={church.services}
-          groups={church.groups}
-          events={church.events}
-          churchName={church.churchName}
-          rsvpedEventIds={rsvpedEventIds}
-          onToggleRsvp={handleToggleRsvp}
-          onPlanVisitForService={(serviceId) => openVisitModal('visit', serviceId)}
-          onJoinGroup={(groupName) =>
-            openVisitModal(
-              'visit',
-              undefined,
-              `Interested in joining: ${groupName}`
-            )
-          }
-          onRequestPrayer={() => openVisitModal('prayer')}
-          onAddEventClick={() => openCustomize('events')}
-        />
-
-        {church.clergy[0] && (
-          <PastorSection
-            pastor={church.clergy[0]}
+        {activeView === 'members' ? (
+          <DirectorySection
             churchName={church.churchName}
-            foundedYear={church.foundedYear}
-            phones={pastorPhones}
-            onPlanVisit={() => openVisitModal('visit')}
-            onRequestPrayer={() => openVisitModal('prayer')}
+            malayalamName={church.malayalamName}
+            pastorName={church.clergy[0]?.name || 'Pr. Jose CM'}
+            pastorPhones={pastorPhones}
+            families={church.families}
+            privacyEnabled={church.directoryPrivacyEnabled !== false}
+            passcodeHash={church.directoryPasscodeHash}
+            isAdminSignedIn={isAdminSignedIn}
+            defaultExpanded
+            onBackHome={() => navigateHomeSection('#top')}
           />
+        ) : activeView === 'committee' ? (
+          <CommitteeSection
+            committeeMembers={church.committeeMembers}
+            churchName={church.churchName}
+            onBackHome={() => navigateHomeSection('#top')}
+          />
+        ) : (
+          <>
+            <HeroSection
+              church={church}
+              onPlanVisit={() => openVisitModal('visit')}
+              onWatchOnline={() => setInfoModalMode({ kind: 'livestream' })}
+            />
+
+            <WelcomeSection
+              church={church}
+              onAboutUs={() => setInfoModalMode({ kind: 'about' })}
+              onConnectUs={() => setInfoModalMode({ kind: 'clergy' })}
+            />
+
+            <WhatToExpectSection
+              church={church}
+              onPlanVisit={() => openVisitModal('visit')}
+              onOpenLocation={() => setInfoModalMode({ kind: 'location' })}
+            />
+
+            <ServiceTimesSection
+              services={church.services}
+              groups={church.groups}
+              events={church.events}
+              churchName={church.churchName}
+              rsvpedEventIds={rsvpedEventIds}
+              selectedCategory={scheduleCategory}
+              onSelectCategory={setScheduleCategory}
+              onToggleRsvp={handleToggleRsvp}
+              onPlanVisitForService={(serviceId) => openVisitModal('visit', serviceId)}
+              onJoinGroup={(groupName) =>
+                openVisitModal(
+                  'visit',
+                  undefined,
+                  `Interested in joining: ${groupName}`
+                )
+              }
+              onRequestPrayer={() => openVisitModal('prayer')}
+              onAddEventClick={() => openCustomize('events')}
+            />
+
+            {church.clergy[0] && (
+              <PastorSection
+                pastor={church.clergy[0]}
+                churchName={church.churchName}
+                foundedYear={church.foundedYear}
+                phones={pastorPhones}
+                onPlanVisit={() => openVisitModal('visit')}
+                onRequestPrayer={() => openVisitModal('prayer')}
+              />
+            )}
+
+            <NoticeboardSection
+              church={church}
+              onRequestPrayer={() => openVisitModal('prayer')}
+              onWatchOnline={() => setInfoModalMode({ kind: 'livestream' })}
+            />
+
+            <HeritageGallerySection
+              churchName={church.churchName}
+              foundedYear={church.foundedYear}
+            />
+
+            <ResourcesSection
+              resources={church.resources}
+              onSelectResource={(resource) =>
+                setInfoModalMode({ kind: 'resource', resource })
+              }
+              onOpenWatchLive={() => setInfoModalMode({ kind: 'livestream' })}
+            />
+          </>
         )}
-
-        <CommitteeSection
-          committeeMembers={church.committeeMembers}
-          churchName={church.churchName}
-        />
-
-        <NoticeboardSection
-          church={church}
-          onRequestPrayer={() => openVisitModal('prayer')}
-          onWatchOnline={() => setInfoModalMode({ kind: 'livestream' })}
-        />
-
-        <HeritageGallerySection
-          churchName={church.churchName}
-          foundedYear={church.foundedYear}
-        />
-
-        <ResourcesSection
-          resources={church.resources}
-          onSelectResource={(resource) =>
-            setInfoModalMode({ kind: 'resource', resource })
-          }
-          onOpenWatchLive={() => setInfoModalMode({ kind: 'livestream' })}
-        />
       </main>
 
       <NewsletterFooter
@@ -244,6 +318,7 @@ export default function App() {
         onOpenLocation={() => setInfoModalMode({ kind: 'location' })}
         onOpenPrayer={() => openVisitModal('prayer')}
         onOpenAbout={() => setInfoModalMode({ kind: 'about' })}
+        onNavigateHomeSection={navigateHomeSection}
       />
 
       {visitModalOpen && (
@@ -260,9 +335,10 @@ export default function App() {
       <MediaModal
         mode={infoModalMode}
         church={church}
-        isAdminSignedIn={isAdminSignedIn}
         onClose={() => setInfoModalMode(null)}
         onPlanVisit={() => openVisitModal('visit')}
+        onRequestPrayer={() => openVisitModal('prayer')}
+        onNavigateSection={navigateHomeSection}
       />
 
       <CustomizeDrawer

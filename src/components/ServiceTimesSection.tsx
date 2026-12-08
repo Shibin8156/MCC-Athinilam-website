@@ -31,10 +31,14 @@ interface ServiceTimesSectionProps {
   onJoinGroup: (groupName: string) => void;
   onRequestPrayer: () => void;
   onAddEventClick?: () => void;
+  selectedCategory?: string;
+  onSelectCategory?: (category: string) => void;
 }
 
 const UNIFIED_CATEGORIES = [
   'All',
+  'Sunday Meeting',
+  'Weekly Meeting',
   'Worship & Prayer',
   'Bible Study',
   'Community',
@@ -52,8 +56,15 @@ export const ServiceTimesSection: React.FC<ServiceTimesSectionProps> = ({
   onJoinGroup,
   onRequestPrayer,
   onAddEventClick,
+  selectedCategory,
+  onSelectCategory,
 }) => {
-  const [activeCategory, setActiveCategory] = useState<string>('All');
+  const [internalCategory, setInternalCategory] = useState<string>('All');
+  const activeCategory = selectedCategory ?? internalCategory;
+  const setActiveCategory = (category: string) => {
+    setInternalCategory(category);
+    onSelectCategory?.(category);
+  };
   const [downloadedId, setDownloadedId] = useState<string | null>(null);
   const [now, setNow] = useState<Date>(() => new Date());
 

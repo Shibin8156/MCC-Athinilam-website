@@ -260,7 +260,7 @@ export const CustomizeDrawer: React.FC<CustomizeDrawerProps> = ({
       title: 'Special Church Event',
       date: getNextUpcomingSundayIso(),
       time: '6:00 PM – 8:00 PM',
-      location: 'MCC Athinilam Sanctuary',
+      location: 'MCC Athinilam Church',
       category: 'Fellowship',
       description: 'Add a short description for your special gathering.',
       rsvpCount: 0,

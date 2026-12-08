@@ -2,7 +2,6 @@ import React from 'react';
 import { ArrowRight, Phone, Mail, MessageCircle } from 'lucide-react';
 import { ClergyMember } from '../types/church';
 import { buildWhatsAppUrl } from '../utils/churchLogic';
-import { SectionCurveDivider } from './ModernOrnaments';
 
 interface PastorSectionProps {
   pastor: ClergyMember;
@@ -22,7 +21,7 @@ export const PastorSection: React.FC<PastorSectionProps> = ({
   onRequestPrayer,
 }) => {
   return (
-    <section id="pastor" className="relative bg-white pt-16 lg:pt-20 pb-24 lg:pb-32 overflow-hidden">
+    <section id="pastor" className="relative scroll-mt-20 bg-white pt-16 lg:pt-20 pb-16 lg:pb-20 border-b border-[#EFEAE2] overflow-hidden">
       <div className="max-w-6xl mx-auto px-6 lg:px-10">
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 lg:gap-16 items-center">
           {/* Pastor Portrait with Modern Curved Bronze Backdrop */}
@@ -135,11 +134,6 @@ export const PastorSection: React.FC<PastorSectionProps> = ({
         </div>
       </div>
 
-      <SectionCurveDivider
-        variant="wave"
-        fillClassName="text-[#F7F5F1]"
-        className="absolute bottom-0 inset-x-0 z-10"
-      />
     </section>
   );
 };

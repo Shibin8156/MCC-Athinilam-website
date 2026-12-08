@@ -74,14 +74,14 @@ export const NoticeboardSection: React.FC<NoticeboardSectionProps> = ({
         <div className="flex flex-col md:flex-row md:items-end md:justify-between gap-4 mb-8">
           <div>
             <p className="text-xs uppercase tracking-[0.18em] text-[#85613E] font-medium mb-2">
-              Weekly Parish Updates
+              Weekly Church Updates
             </p>
             <h2 className="font-serif text-3xl sm:text-4xl font-normal text-[#231F1D]">
               Church Noticeboard
             </h2>
           </div>
           <p className="text-sm text-[#6D635B] max-w-md">
-            Cottage meeting host information, parish notices, and weekly prayer focus kept up to date by church leadership.
+            Cottage meeting host information, church notices, and weekly prayer focus kept up to date by church leadership.
           </p>
         </div>
 
@@ -128,7 +128,7 @@ export const NoticeboardSection: React.FC<NoticeboardSectionProps> = ({
             <div>
               <div className="flex items-center gap-2 text-xs uppercase tracking-[0.14em] text-[#85613E] font-semibold mb-3">
                 <Bell className="w-4 h-4 shrink-0" aria-hidden="true" />
-                <span>Parish Announcements</span>
+                <span>Church Announcements</span>
               </div>
               <h3 className="font-serif text-2xl text-[#231F1D]">
                 Congregation Notice

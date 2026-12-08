@@ -57,7 +57,7 @@ export const WelcomeSection: React.FC<WelcomeSectionProps> = ({
               <div className="group relative aspect-[4/3] w-full overflow-hidden rounded-3xl bg-[#EBE6DF] border border-[#E5DDD0] shadow-[0_18px_40px_-20px_rgba(27,21,16,0.28)]">
                 <img
                   src={CHURCH_IMAGES.churchFrontWhite}
-                  alt={`${church.churchName} sanctuary entrance in Athinilam`}
+                  alt={`${church.churchName} church entrance in Athinilam`}
                   referrerPolicy="no-referrer"
                   className="w-full h-full object-cover transition-transform duration-500 ease-out group-hover:scale-[1.03]"
                 />

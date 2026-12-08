@@ -337,7 +337,7 @@ test('calendar helpers build accurate IST->UTC Google Calendar URLs and RFC 5545
   assert.equal(parsedUrl.searchParams.get('action'), 'TEMPLATE');
   assert.equal(parsedUrl.searchParams.get('text'), 'Sunday Worship & Sunday School');
   assert.equal(parsedUrl.searchParams.get('dates'), '20261122T030000Z/20261122T070000Z');
-  assert.equal(parsedUrl.searchParams.get('location'), 'MCC Athinilam Sanctuary');
+  assert.equal(parsedUrl.searchParams.get('location'), 'MCC Athinilam Church');
   assert.equal(parsedUrl.searchParams.get('ctz'), 'Asia/Kolkata');
   assert.ok((parsedUrl.searchParams.get('details') ?? '').includes('Pr. Jose CM'));
 
@@ -514,7 +514,7 @@ test('legacy saved events without recurrence inherit default rules and special e
     title: 'Christmas Eve Service',
     date: '2026-12-24',
     time: '6:30 PM – 9:00 PM',
-    location: 'MCC Athinilam Sanctuary',
+    location: 'MCC Athinilam Church',
     category: 'Worship' as const,
     description: 'Annual Christmas Eve candle-light worship.',
     rsvpCount: 15,
@@ -583,7 +583,7 @@ test('mergeServicesWithGroups unifies Sunday & Weekly Meeting Times with fellows
   assert.equal(merged.length, 6);
 
   const sundayWorship = merged.find((item) => item.id === 'svc-sunday-worship');
-  assert.equal(sundayWorship?.location, 'Main Sanctuary');
+  assert.equal(sundayWorship?.location, 'Main Church');
   assert.equal(sundayWorship?.leader, 'Pr. Jose CM');
   assert.equal(sundayWorship?.category, 'Worship & Prayer');
 
@@ -593,7 +593,7 @@ test('mergeServicesWithGroups unifies Sunday & Weekly Meeting Times with fellows
   assert.equal(cottage?.category, 'Bible Study');
 
   const sundaySchool = merged.find((item) => item.id === 'svc-sunday-school');
-  assert.equal(sundaySchool?.location, 'Church Sanctuary & Classrooms');
+  assert.equal(sundaySchool?.location, 'Church Hall & Classrooms');
   assert.equal(sundaySchool?.leader, undefined);
 
   const youth = merged.find((item) => item.id === 'svc-youth-meeting');
@@ -614,7 +614,7 @@ test('buildUnifiedScheduleAndEvents merges dates, calendar payloads, special eve
     title: 'Christmas Watchnight & Carol Service',
     date: '2026-12-24',
     time: '9:00 PM – 11:59 PM',
-    location: 'MCC Athinilam Sanctuary',
+    location: 'MCC Athinilam Church',
     category: 'Worship' as const,
     description: 'Candlelight carols and midnight worship.',
     rsvpCount: 15,
@@ -649,6 +649,18 @@ test('buildUnifiedScheduleAndEvents merges dates, calendar payloads, special eve
 
   assert.equal(filterUnifiedSchedule(unified, 'Special Events').length, 1);
   assert.equal(filterUnifiedSchedule(unified, 'Bible Study').length, 2);
+
+  const sundayMeetings = filterUnifiedSchedule(unified, 'Sunday Meeting');
+  assert.deepEqual(
+    sundayMeetings.map((i) => i.id),
+    ['svc-sunday-worship', 'svc-sunday-school', 'svc-youth-meeting']
+  );
+
+  const weeklyMeetings = filterUnifiedSchedule(unified, 'Weekly Meeting');
+  assert.deepEqual(
+    weeklyMeetings.map((i) => i.id),
+    ['svc-ladies-prayer', 'svc-cottage-meeting', 'svc-fasting-prayer']
+  );
 
   // WhatsApp helper formats 10-digit Indian phone cleanly
   assert.equal(
@@ -687,4 +699,23 @@ test('searchChurchInfo finds matching services, noticeboard items, committee, an
 
   const emptyMatches = searchChurchInfo(DEFAULT_CHURCH_CONFIG, 'xyznonexistent');
   assert.equal(emptyMatches.length, 0);
+
+  const normalized = mergeChurchConfig({
+    churchNotice: 'Weekly parish prayer inside the main sanctuary',
+    events: [
+      {
+        ...DEFAULT_CHURCH_CONFIG.events[0],
+        location: 'MCC Athinilam Sanctuary',
+      },
+    ],
+    resources: [
+      {
+        ...DEFAULT_CHURCH_CONFIG.resources[0],
+        description: 'Weekly Malayalam & English messages proclaiming Christ crucified.',
+      },
+    ],
+  });
+  assert.equal(normalized.churchNotice, 'Weekly Church prayer inside the Main Church');
+  assert.equal(normalized.events[0].location, 'MCC Athinilam Church');
+  assert.equal(normalized.resources[0].description, 'Weekly Malayalam messages proclaiming Christ crucified.');
 });

@@ -26,14 +26,14 @@ export const HeritageGallerySection: React.FC<HeritageGallerySectionProps> = ({
     {
       id: 'gal-front-white',
       src: CHURCH_IMAGES.churchFrontWhite,
-      title: 'Sanctuary Entrance · Athinilam',
+      title: 'Church Entrance · Athinilam',
       subtitle: `Serving church families in worship and prayer since ${foundedYear}`,
-      alt: `${churchName} sanctuary front entrance`,
+      alt: `${churchName} front entrance`,
     },
     {
       id: 'gal-facade-angle',
       src: CHURCH_IMAGES.churchFacadeAngle,
-      title: 'Malayalam Parish Facade',
+      title: 'Malayalam Church Facade',
       subtitle: 'മലങ്കര ക്രിസ്ത്യൻ ചർച്ച്, അത്തിനിലം',
       alt: `${churchName} facade showing Malayalam church signboard`,
     },
@@ -95,11 +95,11 @@ export const HeritageGallerySection: React.FC<HeritageGallerySectionProps> = ({
               Faithful Since {foundedYear}
             </p>
             <h2 className="font-serif text-3xl sm:text-4xl lg:text-[40px] font-normal text-[#231F1D]">
-              Sanctuary & Heritage Gallery
+              Church & Heritage Gallery
             </h2>
           </div>
           <p className="text-sm text-[#6D635B] max-w-md">
-            Glimpses of our church sanctuary in Athinilam, Sunday worship life, and midweek family fellowship.
+            Glimpses of our church in Athinilam, Sunday worship life, and midweek family fellowship.
           </p>
         </div>
 

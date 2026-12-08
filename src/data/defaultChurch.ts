@@ -141,7 +141,7 @@ export const DEFAULT_CHURCH_CONFIG: ChurchConfig = {
       title: 'Sunday Worship & Sunday School',
       date: '2026-11-22',
       time: '8:30 AM – 12:30 PM',
-      location: 'MCC Athinilam Sanctuary',
+      location: 'MCC Athinilam Church',
       category: 'Worship',
       description:
         'Sunday worship from 8:30 AM to 11:30 AM led by Pr. Jose CM, followed by Sunday School from 11:45 AM to 12:30 PM.',
@@ -165,7 +165,7 @@ export const DEFAULT_CHURCH_CONFIG: ChurchConfig = {
       title: 'Friday Morning Fasting Prayer',
       date: '2026-11-27',
       time: '10:30 AM – 12:30 PM',
-      location: 'MCC Athinilam Sanctuary',
+      location: 'MCC Athinilam Church',
       category: 'Worship',
       description:
         'Weekly Friday fasting prayer gathering from 10:30 AM to 12:30 PM lifting up our church families, community, and mission.',
@@ -192,7 +192,7 @@ export const DEFAULT_CHURCH_CONFIG: ChurchConfig = {
       category: 'Sermons',
       speaker: 'Pr. Jose CM',
       duration: '32 min',
-      description: 'Weekly Malayalam & English messages proclaiming Christ crucified during Sunday worship.',
+      description: 'Weekly Malayalam messages proclaiming Christ crucified during Sunday worship.',
       thumbnail: CHURCH_IMAGES.churchFrontWhite,
       scriptureRef: '1 Corinthians 1:23',
       playlistLabel: 'Listen & Read Notes',
@@ -235,7 +235,7 @@ export const DEFAULT_CHURCH_CONFIG: ChurchConfig = {
       schedule: 'Every Tuesday · 10:00 AM – 12:00 PM',
       category: 'Worship & Prayer',
       leader: 'Women’s Prayer Fellowship',
-      location: 'Main Sanctuary',
+      location: 'Main Church',
       description: 'Weekly two-hour morning gathering of sisters in earnest intercession, praise, and Word.',
     },
     {
@@ -253,7 +253,7 @@ export const DEFAULT_CHURCH_CONFIG: ChurchConfig = {
       schedule: 'Every Friday · 10:30 AM – 12:30 PM',
       category: 'Worship & Prayer',
       leader: 'Pr. Jose CM',
-      location: 'Main Sanctuary',
+      location: 'Main Church',
       description: 'Congregational fasting and intercessory prayer for church families, healing, and gospel ministry.',
     },
     {
@@ -261,7 +261,7 @@ export const DEFAULT_CHURCH_CONFIG: ChurchConfig = {
       name: 'Sunday School',
       schedule: 'Every Sunday · 11:45 AM – 12:30 PM',
       category: 'Bible Study',
-      location: 'Church Sanctuary & Classrooms',
+      location: 'Church Hall & Classrooms',
       description: 'Every Sunday morning Bible learning, Scripture memory, and fellowship for children and students after worship.',
     },
     {
