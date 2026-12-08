@@ -1,5 +1,5 @@
 import React from 'react';
-import { ArrowRight, Play } from 'lucide-react';
+import { ArrowRight, BookOpen, Clock, Phone, Play } from 'lucide-react';
 import { ChurchConfig } from '../types/church';
 import { CHURCH_IMAGES } from '../data/defaultChurch';
 import { SectionCurveDivider } from './ModernOrnaments';
@@ -21,7 +21,7 @@ export const HeroSection: React.FC<HeroSectionProps> = ({
   return (
     <section id="top" className="relative bg-white">
       {/* Full-bleed Church Hero Stage */}
-      <div className="relative bg-[#1B1510] min-h-[610px] sm:min-h-[690px] lg:min-h-[780px] flex items-center overflow-hidden">
+      <div className="relative bg-[#1B1510] min-h-[590px] sm:min-h-[660px] lg:min-h-[740px] flex items-center overflow-hidden">
         <img
           src={CHURCH_IMAGES.heroSanctuary}
           alt={`${church.churchName} worship hall with open Bible on wooden lectern`}
@@ -44,7 +44,7 @@ export const HeroSection: React.FC<HeroSectionProps> = ({
           aria-hidden="true"
         />
 
-        <div className="relative z-10 w-full max-w-7xl mx-auto px-6 lg:px-10 pt-28 pb-28 lg:pt-32 lg:pb-32">
+        <div className="relative z-10 w-full max-w-7xl mx-auto px-6 lg:px-10 pt-24 pb-24 lg:pt-28 lg:pb-28">
           <div className="max-w-2xl">
             <p className="text-[11px] sm:text-xs uppercase tracking-[0.18em] text-[#D8B48A] font-medium mb-4">
               {church.churchName}
@@ -62,32 +62,6 @@ export const HeroSection: React.FC<HeroSectionProps> = ({
             <p className="mt-5 text-base sm:text-[17px] leading-relaxed text-white/88 max-w-lg font-normal">
               {church.heroSubtitle}
             </p>
-
-            <div className="mt-8 flex flex-wrap items-center gap-4">
-              <button
-                type="button"
-                onClick={onPlanVisit}
-                className="group btn-modern btn-sheen inline-flex items-center gap-2.5 px-7 py-3 text-xs font-semibold uppercase tracking-[0.15em] text-white bg-gradient-to-r from-[#A07850] to-[#85613E] border border-[#C6A077]/60 rounded-full whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#D8B48A]"
-              >
-                <span>Plan a Visit</span>
-                <ArrowRight
-                  className="w-3.5 h-3.5 transition-transform duration-200 group-hover:translate-x-0.5"
-                  aria-hidden="true"
-                />
-              </button>
-
-              <button
-                type="button"
-                onClick={onWatchOnline}
-                className="group btn-modern inline-flex items-center gap-2.5 px-7 py-3 text-xs font-semibold uppercase tracking-[0.15em] text-white bg-white/10 backdrop-blur-md hover:bg-white/20 border border-white/35 hover:border-white/65 rounded-full whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white"
-              >
-                <Play
-                  className="w-3.5 h-3.5 text-[#E5C69F] fill-current transition-transform duration-200 group-hover:scale-110"
-                  aria-hidden="true"
-                />
-                <span>Watch Online</span>
-              </button>
-            </div>
           </div>
         </div>
 
@@ -99,30 +73,103 @@ export const HeroSection: React.FC<HeroSectionProps> = ({
         />
       </div>
 
-      {/* Modern Curved Institutional Utility Bar */}
-      <div className="max-w-5xl mx-auto px-6 lg:px-10 -mt-5 sm:-mt-7 relative z-20">
-        <div className="bg-[#FAF7F2]/95 backdrop-blur-md border border-[#E5DDD0] rounded-2xl shadow-[0_12px_32px_-16px_rgba(27,21,16,0.16)] px-5 sm:px-8 py-3.5 flex items-center justify-center text-xs sm:text-[13px]">
-          <div className="flex flex-wrap items-center justify-center gap-x-5 gap-y-1.5 text-[#4A433E]">
-            <span>
-              <strong className="font-semibold text-[#231F1D]">Sunday Worship:</strong>{' '}
-              <span className="tabular-nums">{sundayWorship}</span>
-            </span>
-            <span aria-hidden="true" className="hidden sm:inline text-[#C9BAA5]">
-              ·
-            </span>
-            <span>
-              <strong className="font-semibold text-[#231F1D]">Sunday School:</strong>{' '}
-              <span className="tabular-nums">{sundaySchool}</span>
-            </span>
-            <span aria-hidden="true" className="hidden sm:inline text-[#C9BAA5]">
-              ·
-            </span>
-            <span>
-              <strong className="font-semibold text-[#231F1D]">Pastor:</strong> Pr. Jose CM ({church.phone})
-            </span>
+      {/* Redesigned 3-Column Architectural Worship & Pastoral Bar */}
+      <div className="max-w-6xl mx-auto px-6 lg:px-10 -mt-8 sm:-mt-12 relative z-20">
+        <div className="relative overflow-hidden bg-[#FAF7F2]/98 backdrop-blur-md border border-[#E2D8C8] rounded-3xl shadow-[0_22px_50px_-24px_rgba(27,21,16,0.2)]">
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute top-0 inset-x-10 h-[1.5px] bg-gradient-to-r from-transparent via-[#A07850]/65 to-transparent"
+          />
+
+          <div className="grid grid-cols-1 md:grid-cols-3 divide-y md:divide-y-0 md:divide-x divide-[#E6DDD0]">
+            {/* Column 1: Sunday Malayalam Worship */}
+            <div className="px-6 py-5 sm:px-7 sm:py-6 flex items-start gap-4">
+              <div className="w-10 h-10 rounded-xl bg-white border border-[#E4DACB] text-[#85613E] flex items-center justify-center shrink-0 shadow-2xs mt-0.5">
+                <Clock className="w-4 h-4" aria-hidden="true" />
+              </div>
+              <div className="min-w-0">
+                <p className="text-[11px] uppercase tracking-[0.16em] font-semibold text-[#85613E]">
+                  Sunday Worship
+                </p>
+                <p className="mt-0.5 font-serif text-xl sm:text-[22px] leading-snug text-[#231F1D] tabular-nums">
+                  {sundayWorship}
+                </p>
+                <div className="mt-1.5 flex flex-wrap items-center gap-x-2.5 gap-y-1 text-xs text-[#6D635B]">
+                  <span>Malayalam Service</span>
+                  <span aria-hidden="true" className="text-[#C7B9A5]">·</span>
+                  <button
+                    type="button"
+                    onClick={onWatchOnline}
+                    className="inline-flex items-center gap-1 font-semibold text-[#85613E] hover:text-[#231F1D] transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#A07850] rounded-sm"
+                  >
+                    <Play className="w-3 h-3 fill-current" aria-hidden="true" />
+                    <span>Watch Live</span>
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            {/* Column 2: Sunday School */}
+            <div className="px-6 py-5 sm:px-7 sm:py-6 flex items-start gap-4">
+              <div className="w-10 h-10 rounded-xl bg-white border border-[#E4DACB] text-[#85613E] flex items-center justify-center shrink-0 shadow-2xs mt-0.5">
+                <BookOpen className="w-4 h-4" aria-hidden="true" />
+              </div>
+              <div className="min-w-0">
+                <p className="text-[11px] uppercase tracking-[0.16em] font-semibold text-[#85613E]">
+                  Sunday School
+                </p>
+                <p className="mt-0.5 font-serif text-xl sm:text-[22px] leading-snug text-[#231F1D] tabular-nums">
+                  {sundaySchool}
+                </p>
+                <div className="mt-1.5 flex flex-wrap items-center gap-x-2.5 gap-y-1 text-xs text-[#6D635B]">
+                  <span>Children &amp; Youth</span>
+                  <span aria-hidden="true" className="text-[#C7B9A5]">·</span>
+                  <a
+                    href="#services"
+                    className="inline-flex items-center gap-1 font-semibold text-[#85613E] hover:text-[#231F1D] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#A07850] rounded-sm"
+                  >
+                    <span>All Meetings</span>
+                    <ArrowRight className="w-3 h-3" aria-hidden="true" />
+                  </a>
+                </div>
+              </div>
+            </div>
+
+            {/* Column 3: Senior Pastor */}
+            <div className="px-6 py-5 sm:px-7 sm:py-6 flex items-start gap-4">
+              <div className="w-10 h-10 rounded-xl bg-white border border-[#E4DACB] text-[#85613E] flex items-center justify-center shrink-0 shadow-2xs mt-0.5">
+                <Phone className="w-4 h-4" aria-hidden="true" />
+              </div>
+              <div className="min-w-0">
+                <p className="text-[11px] uppercase tracking-[0.16em] font-semibold text-[#85613E]">
+                  Senior Pastor
+                </p>
+                <p className="mt-0.5 font-serif text-xl sm:text-[22px] leading-snug text-[#231F1D]">
+                  Pr. Jose CM
+                </p>
+                <div className="mt-1.5 flex flex-wrap items-center gap-x-2.5 gap-y-1 text-xs text-[#6D635B]">
+                  <a
+                    href={`tel:${church.phone.replace(/\s+/g, '')}`}
+                    className="tabular-nums hover:text-[#231F1D] transition-colors"
+                  >
+                    {church.phone}
+                  </a>
+                  <span aria-hidden="true" className="text-[#C7B9A5]">·</span>
+                  <button
+                    type="button"
+                    onClick={onPlanVisit}
+                    className="inline-flex items-center gap-1 font-semibold text-[#85613E] hover:text-[#231F1D] transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#A07850] rounded-sm"
+                  >
+                    <span>Plan a Visit</span>
+                    <ArrowRight className="w-3 h-3" aria-hidden="true" />
+                  </button>
+                </div>
+              </div>
+            </div>
           </div>
         </div>
       </div>
     </section>
   );
 };
+
