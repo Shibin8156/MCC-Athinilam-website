@@ -329,135 +329,140 @@ function compileShader(
 
 interface MeshDriftBackgroundProps {
   className?: string;
+  alwaysActive?: boolean;
 }
 
 export const MeshDriftBackground: React.FC<MeshDriftBackgroundProps> = ({
   className = '',
+  alwaysActive = false,
 }) => {
+  const containerRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
 
   useEffect(() => {
     const canvas = canvasRef.current;
-    if (!canvas) return;
+    const container = containerRef.current;
+    if (!canvas || !container) return;
 
-    const gl =
-      canvas.getContext('webgl', {
-        alpha: false,
-        antialias: false,
-        depth: false,
-        stencil: false,
-        preserveDrawingBuffer: false,
-      }) ||
-      (canvas.getContext('experimental-webgl') as WebGLRenderingContext | null);
-
-    if (!gl) return;
-
-    const vertexShader = compileShader(gl, gl.VERTEX_SHADER, VERTEX_SHADER_SOURCE);
-    const fragmentShader = compileShader(gl, gl.FRAGMENT_SHADER, FRAGMENT_SHADER_SOURCE);
-    if (!vertexShader || !fragmentShader) {
-      if (vertexShader) gl.deleteShader(vertexShader);
-      if (fragmentShader) gl.deleteShader(fragmentShader);
-      return;
-    }
-
-    const program = gl.createProgram();
-    if (!program) {
-      gl.deleteShader(vertexShader);
-      gl.deleteShader(fragmentShader);
-      return;
-    }
-
-    gl.attachShader(program, vertexShader);
-    gl.attachShader(program, fragmentShader);
-    gl.linkProgram(program);
-    gl.deleteShader(vertexShader);
-    gl.deleteShader(fragmentShader);
-
-    if (!gl.getProgramParameter(program, gl.LINK_STATUS)) {
-      gl.deleteProgram(program);
-      return;
-    }
-
-    gl.useProgram(program);
-
-    const buffer = gl.createBuffer();
-    gl.bindBuffer(gl.ARRAY_BUFFER, buffer);
-    gl.bufferData(
-      gl.ARRAY_BUFFER,
-      new Float32Array([-1, -1, 3, -1, -1, 3]),
-      gl.STATIC_DRAW
-    );
-
-    const posLoc = gl.getAttribLocation(program, 'a_position');
-    gl.enableVertexAttribArray(posLoc);
-    gl.vertexAttribPointer(posLoc, 2, gl.FLOAT, false, 0, 0);
-
-    const locColors = gl.getUniformLocation(program, 'u_colors[0]');
-    const locScene = gl.getUniformLocation(program, 'u_scene');
-    const locShape = gl.getUniformLocation(program, 'u_shape');
-    const locSurface = gl.getUniformLocation(program, 'u_surface');
-    const locFinish = gl.getUniformLocation(program, 'u_finish');
-    const locTransform = gl.getUniformLocation(program, 'u_transform');
-    const locSpace = gl.getUniformLocation(program, 'u_space');
-    const locCursor = gl.getUniformLocation(program, 'u_cursor');
-
-    gl.uniform3fv(locColors, MESH_COLORS);
-    gl.uniform4f(locShape, 1.26, 0.35, 0.28, 0.00);
-    gl.uniform4f(locSurface, 1.82, 1.00, 0.00, 1.00);
-    gl.uniform4f(locFinish, 0.00, 0.06, 0.027, 0.00);
-    gl.uniform4f(locTransform, 1.0, 0.00, 0.10, 0.0);
-    gl.uniform4f(locSpace, 0.21, -0.22, 0.0, 0.0);
-    gl.uniform4f(locCursor, 0.0, 2.0, 0.65, 0.46);
+    let disposed = false;
+    let rafId = 0;
+    let accumulatedMs = 0;
+    let lastTimestamp: number | null = null;
+    let inViewport = alwaysActive || typeof IntersectionObserver === 'undefined';
+    let contextLost = false;
+    let currentGl: WebGLRenderingContext | null = null;
+    let currentProgram: WebGLProgram | null = null;
+    let currentBuffer: WebGLBuffer | null = null;
+    let locScene: WebGLUniformLocation | null = null;
 
     const syncSize = () => {
-      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      if (!currentGl || !canvas) return;
+      const isCompact = window.innerWidth < 768;
+      const maxDpr = isCompact ? 1.5 : 2;
+      const dpr = Math.min(window.devicePixelRatio || 1, maxDpr);
       const width = Math.max(1, Math.round(canvas.clientWidth * dpr));
       const height = Math.max(1, Math.round(canvas.clientHeight * dpr));
       if (canvas.width !== width || canvas.height !== height) {
         canvas.width = width;
         canvas.height = height;
-        gl.viewport(0, 0, width, height);
+        currentGl.viewport(0, 0, width, height);
       }
     };
 
-    syncSize();
+    const cleanupGl = () => {
+      if (currentGl) {
+        if (currentBuffer) currentGl.deleteBuffer(currentBuffer);
+        if (currentProgram) currentGl.deleteProgram(currentProgram);
+      }
+      currentGl = null;
+      currentProgram = null;
+      currentBuffer = null;
+      locScene = null;
+    };
 
-    let resizeObserver: ResizeObserver | null = null;
-    if (typeof ResizeObserver !== 'undefined') {
-      resizeObserver = new ResizeObserver(syncSize);
-      resizeObserver.observe(canvas);
-    } else {
-      window.addEventListener('resize', syncSize);
-    }
+    const initGl = (): boolean => {
+      cleanupGl();
+      const gl =
+        canvas.getContext('webgl', {
+          alpha: false,
+          antialias: false,
+          depth: false,
+          stencil: false,
+          preserveDrawingBuffer: false,
+        }) ||
+        (canvas.getContext('experimental-webgl') as WebGLRenderingContext | null);
 
-    let rafId = 0;
-    let accumulatedMs = 0;
-    let lastTimestamp: number | null = null;
-
-    const renderFrame = (timestamp: number) => {
-      if (document.hidden) {
-        rafId = 0;
-        lastTimestamp = null;
-        return;
+      if (!gl || gl.isContextLost()) {
+        canvas.style.opacity = '0';
+        return false;
       }
 
-      if (lastTimestamp !== null) {
-        accumulatedMs += timestamp - lastTimestamp;
+      const vertexShader = compileShader(gl, gl.VERTEX_SHADER, VERTEX_SHADER_SOURCE);
+      const fragmentShader = compileShader(gl, gl.FRAGMENT_SHADER, FRAGMENT_SHADER_SOURCE);
+      if (!vertexShader || !fragmentShader) {
+        if (vertexShader) gl.deleteShader(vertexShader);
+        if (fragmentShader) gl.deleteShader(fragmentShader);
+        canvas.style.opacity = '0';
+        return false;
       }
-      lastTimestamp = timestamp;
 
+      const program = gl.createProgram();
+      if (!program) {
+        gl.deleteShader(vertexShader);
+        gl.deleteShader(fragmentShader);
+        canvas.style.opacity = '0';
+        return false;
+      }
+
+      gl.attachShader(program, vertexShader);
+      gl.attachShader(program, fragmentShader);
+      gl.linkProgram(program);
+      gl.deleteShader(vertexShader);
+      gl.deleteShader(fragmentShader);
+
+      if (!gl.getProgramParameter(program, gl.LINK_STATUS)) {
+        gl.deleteProgram(program);
+        canvas.style.opacity = '0';
+        return false;
+      }
+
+      gl.useProgram(program);
+
+      const buffer = gl.createBuffer();
+      gl.bindBuffer(gl.ARRAY_BUFFER, buffer);
+      gl.bufferData(
+        gl.ARRAY_BUFFER,
+        new Float32Array([-1, -1, 3, -1, -1, 3]),
+        gl.STATIC_DRAW
+      );
+
+      const posLoc = gl.getAttribLocation(program, 'a_position');
+      gl.enableVertexAttribArray(posLoc);
+      gl.vertexAttribPointer(posLoc, 2, gl.FLOAT, false, 0, 0);
+
+      const locColors = gl.getUniformLocation(program, 'u_colors[0]');
+      locScene = gl.getUniformLocation(program, 'u_scene');
+      const locShape = gl.getUniformLocation(program, 'u_shape');
+      const locSurface = gl.getUniformLocation(program, 'u_surface');
+      const locFinish = gl.getUniformLocation(program, 'u_finish');
+      const locTransform = gl.getUniformLocation(program, 'u_transform');
+      const locSpace = gl.getUniformLocation(program, 'u_space');
+      const locCursor = gl.getUniformLocation(program, 'u_cursor');
+
+      gl.uniform3fv(locColors, MESH_COLORS);
+      gl.uniform4f(locShape, 1.26, 0.35, 0.28, 0.00);
+      gl.uniform4f(locSurface, 1.82, 1.00, 0.00, 1.00);
+      gl.uniform4f(locFinish, 0.00, 0.06, 0.027, 0.00);
+      gl.uniform4f(locTransform, 1.0, 0.00, 0.10, 0.0);
+      gl.uniform4f(locSpace, 0.21, -0.22, 0.0, 0.0);
+      gl.uniform4f(locCursor, 0.0, 2.0, 0.65, 0.46);
+
+      currentGl = gl;
+      currentProgram = program;
+      currentBuffer = buffer;
+      canvas.style.opacity = '1';
       syncSize();
-      const seconds = accumulatedMs * 0.001;
-      gl.uniform4f(locScene, canvas.width, canvas.height, seconds * -0.86, 8.0);
-      gl.drawArrays(gl.TRIANGLES, 0, 3);
-      rafId = window.requestAnimationFrame(renderFrame);
-    };
-
-    const startLoop = () => {
-      if (!rafId && !document.hidden) {
-        lastTimestamp = null;
-        rafId = window.requestAnimationFrame(renderFrame);
-      }
+      return true;
     };
 
     const stopLoop = () => {
@@ -467,6 +472,77 @@ export const MeshDriftBackground: React.FC<MeshDriftBackgroundProps> = ({
       }
       lastTimestamp = null;
     };
+
+    const renderFrame = (timestamp: number) => {
+      if (disposed || document.hidden || !inViewport || contextLost || !currentGl || !locScene) {
+        rafId = 0;
+        lastTimestamp = null;
+        return;
+      }
+
+      if (lastTimestamp !== null) {
+        accumulatedMs += Math.min(timestamp - lastTimestamp, 100);
+      }
+      lastTimestamp = timestamp;
+
+      syncSize();
+      const seconds = accumulatedMs * 0.001;
+      currentGl.uniform4f(locScene, canvas.width, canvas.height, seconds * -0.86, 8.0);
+      currentGl.drawArrays(currentGl.TRIANGLES, 0, 3);
+      rafId = window.requestAnimationFrame(renderFrame);
+    };
+
+    const startLoop = () => {
+      if (!disposed && !rafId && !document.hidden && inViewport && !contextLost && currentGl) {
+        lastTimestamp = null;
+        rafId = window.requestAnimationFrame(renderFrame);
+      }
+    };
+
+    initGl();
+
+    const handleContextLost = (e: Event) => {
+      e.preventDefault();
+      contextLost = true;
+      canvas.style.opacity = '0';
+      stopLoop();
+    };
+
+    const handleContextRestored = () => {
+      contextLost = false;
+      if (initGl()) {
+        startLoop();
+      }
+    };
+
+    canvas.addEventListener('webglcontextlost', handleContextLost);
+    canvas.addEventListener('webglcontextrestored', handleContextRestored);
+
+    let resizeObserver: ResizeObserver | null = null;
+    if (typeof ResizeObserver !== 'undefined') {
+      resizeObserver = new ResizeObserver(syncSize);
+      resizeObserver.observe(canvas);
+    } else {
+      window.addEventListener('resize', syncSize);
+    }
+
+    let io: IntersectionObserver | null = null;
+    if (!alwaysActive && typeof IntersectionObserver !== 'undefined') {
+      io = new IntersectionObserver(
+        (entries) => {
+          const entry = entries[entries.length - 1];
+          if (!entry) return;
+          inViewport = entry.isIntersecting;
+          if (inViewport) {
+            startLoop();
+          } else {
+            stopLoop();
+          }
+        },
+        { rootMargin: '240px' }
+      );
+      io.observe(container);
+    }
 
     const handleVisibilityChange = () => {
       if (document.hidden) {
@@ -480,23 +556,32 @@ export const MeshDriftBackground: React.FC<MeshDriftBackgroundProps> = ({
     startLoop();
 
     return () => {
+      disposed = true;
       stopLoop();
+      io?.disconnect();
       document.removeEventListener('visibilitychange', handleVisibilityChange);
+      canvas.removeEventListener('webglcontextlost', handleContextLost);
+      canvas.removeEventListener('webglcontextrestored', handleContextRestored);
       if (resizeObserver) {
         resizeObserver.disconnect();
       } else {
         window.removeEventListener('resize', syncSize);
       }
-      gl.deleteBuffer(buffer);
-      gl.deleteProgram(program);
+      cleanupGl();
     };
-  }, []);
+  }, [alwaysActive]);
 
   return (
-    <canvas
-      ref={canvasRef}
+    <div
+      ref={containerRef}
       aria-hidden="true"
-      className={`absolute inset-0 w-full h-full pointer-events-none block ${className}`}
-    />
+      className={`mesh-drift-fallback-bg absolute inset-0 w-full h-full pointer-events-none overflow-hidden ${className}`}
+    >
+      <canvas
+        ref={canvasRef}
+        aria-hidden="true"
+        className="absolute inset-0 w-full h-full pointer-events-none block transition-opacity duration-300"
+      />
+    </div>
   );
 };

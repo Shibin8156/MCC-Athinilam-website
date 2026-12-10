@@ -129,12 +129,12 @@ export const Navbar: React.FC<NavbarProps> = ({
           : 'bg-gradient-to-b from-[#1A130D]/50 via-[#1A130D]/18 to-transparent'
       }`}
     >
-      <div className="max-w-7xl mx-auto px-6 lg:px-10 h-16 md:h-20 flex items-center justify-between gap-8">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-10 h-16 md:h-20 flex items-center justify-between gap-2 sm:gap-8">
         {/* Zone 1: Single-line Brand Wordmark */}
         <a
           href="#top"
           onClick={(e) => handleAnchorNavigate(e, '#top')}
-          className={`flex items-center gap-3 transition-colors whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 ${
+          className={`flex items-center gap-2 sm:gap-3 transition-colors whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 ${
             solidBar ? 'focus-visible:ring-[#5B70FB]' : 'focus-visible:ring-[#A07850]'
           } rounded-sm py-1 ${
             solidBar
@@ -157,7 +157,7 @@ export const Navbar: React.FC<NavbarProps> = ({
             spread={3}
             angle={105}
             pauseBetween={1600}
-            className="font-serif text-xl md:text-2xl font-medium tracking-tight"
+            className="font-serif text-lg sm:text-xl md:text-2xl font-medium tracking-tight"
           >
             {shortName || churchName}
           </GradientShimmer>
@@ -232,12 +232,17 @@ export const Navbar: React.FC<NavbarProps> = ({
         </nav>
 
         {/* Zone 3: 1 Primary Action + Mobile Menu Trigger */}
-        <div className="flex items-center gap-3 shrink-0">
+        <div className="flex items-center gap-2 sm:gap-3 shrink-0">
           <LiquidMetalButton
             onClick={onPlanVisit}
             size="sm"
             label="Plan a Visit"
-            className="hidden sm:inline-flex"
+            className="inline-flex"
+            buttonClassName={
+              solidBar
+                ? 'max-sm:h-[32px] max-sm:px-3 max-sm:text-[10px] max-sm:min-w-0 text-[#16204E] hover:text-[#0C1336] [&>span]:drop-shadow-none focus-visible:ring-[#5B70FB]'
+                : 'max-sm:h-[32px] max-sm:px-3 max-sm:text-[10px] max-sm:min-w-0 text-[#FFFBF4] hover:text-white focus-visible:ring-[#D8B48A]'
+            }
             rimClassName={
               solidBar
                 ? 'bg-gradient-to-r from-[#8CA6FA] via-[#FFFFFF] to-[#A49FF9]'
@@ -248,11 +253,6 @@ export const Navbar: React.FC<NavbarProps> = ({
                 ? 'bg-gradient-to-b from-[#E2EAFF] to-[#C0D3FF]'
                 : 'bg-gradient-to-b from-[#6F5236]/95 to-[#3D2B1B]/95 backdrop-blur-md'
             }
-            buttonClassName={
-              solidBar
-                ? 'text-[#16204E] hover:text-[#0C1336] [&>span]:drop-shadow-none focus-visible:ring-[#5B70FB]'
-                : 'text-[#FFFBF4] hover:text-white focus-visible:ring-[#D8B48A]'
-            }
           />
 
           <button
@@ -260,7 +260,7 @@ export const Navbar: React.FC<NavbarProps> = ({
             onClick={() => setMobileOpen((prev) => !prev)}
             aria-expanded={mobileOpen}
             aria-label={mobileOpen ? 'Close navigation menu' : 'Open navigation menu'}
-            className={`md:hidden inline-flex items-center justify-center w-11 h-11 rounded-xl transition-colors focus-visible:outline-none focus-visible:ring-2 ${
+            className={`md:hidden inline-flex items-center justify-center w-10 h-10 rounded-xl transition-colors focus-visible:outline-none focus-visible:ring-2 ${
               solidBar
                 ? 'text-[#1A1D2E] hover:text-[#4A5CE2] hover:bg-[#5B70FB]/10 focus-visible:ring-[#5B70FB]'
                 : 'text-white hover:text-[#E5C9A8] hover:bg-white/10 focus-visible:ring-[#A07850]'
@@ -273,7 +273,7 @@ export const Navbar: React.FC<NavbarProps> = ({
 
       {/* Mobile Drawer */}
       {mobileOpen && (
-        <div className="md:hidden bg-[#FAF8F4]/98 backdrop-blur-md border-t border-[#E5DFD6] rounded-b-3xl shadow-lg px-6 py-5 space-y-3 max-h-[82vh] overflow-y-auto">
+        <div className="md:hidden nav-dropdown-panel bg-[#FAF8F4]/98 backdrop-blur-md border-t border-[#E5DFD6] rounded-b-3xl shadow-lg px-6 py-5 space-y-3 max-h-[82vh] overflow-y-auto">
           <nav aria-label="Mobile Navigation" className="flex flex-col">
             {/* About */}
             <div className="border-b border-[#EAE3D7]">

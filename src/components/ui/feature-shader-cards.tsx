@@ -1,6 +1,6 @@
 "use client"
 
-import type React from "react"
+import React, { useEffect, useRef, useState } from "react"
 import { Warp } from "@paper-design/shaders-react"
 
 interface Feature {
@@ -111,28 +111,57 @@ export const ShaderCardBackdrop: React.FC<{
   speed?: number
 }> = ({ index, roundedClassName = "rounded-3xl", speed = 0.8 }) => {
   const shaderConfig = getShaderConfig(index)
+  const containerRef = useRef<HTMLDivElement>(null)
+  const [isNearViewport, setIsNearViewport] = useState(
+    () => typeof IntersectionObserver === "undefined"
+  )
+
+  useEffect(() => {
+    const el = containerRef.current
+    if (!el || typeof IntersectionObserver === "undefined") {
+      setIsNearViewport(true)
+      return
+    }
+    const io = new IntersectionObserver(
+      (entries) => {
+        const entry = entries[entries.length - 1]
+        if (entry) {
+          setIsNearViewport(entry.isIntersecting)
+        }
+      },
+      { rootMargin: "260px" }
+    )
+    io.observe(el)
+    return () => io.disconnect()
+  }, [])
 
   return (
     <div
+      ref={containerRef}
       aria-hidden="true"
       className={`absolute inset-0 overflow-hidden pointer-events-none ${roundedClassName}`}
+      style={{
+        backgroundImage: `radial-gradient(circle at 20% 25%, ${shaderConfig.colors[1]}, transparent 60%), radial-gradient(circle at 80% 80%, ${shaderConfig.colors[2]}, ${shaderConfig.colors[0]} 85%)`,
+      }}
     >
-      <Warp
-        className="w-full h-full"
-        maxPixelCount={160000}
-        minPixelRatio={1}
-        proportion={shaderConfig.proportion}
-        softness={shaderConfig.softness}
-        distortion={shaderConfig.distortion}
-        swirl={shaderConfig.swirl}
-        swirlIterations={shaderConfig.swirlIterations}
-        shape={shaderConfig.shape}
-        shapeScale={shaderConfig.shapeScale}
-        scale={1}
-        rotation={0}
-        speed={speed}
-        colors={shaderConfig.colors}
-      />
+      {isNearViewport && (
+        <Warp
+          className="w-full h-full"
+          maxPixelCount={120000}
+          minPixelRatio={1}
+          proportion={shaderConfig.proportion}
+          softness={shaderConfig.softness}
+          distortion={shaderConfig.distortion}
+          swirl={shaderConfig.swirl}
+          swirlIterations={shaderConfig.swirlIterations}
+          shape={shaderConfig.shape}
+          shapeScale={shaderConfig.shapeScale}
+          scale={1}
+          rotation={0}
+          speed={speed}
+          colors={shaderConfig.colors}
+        />
+      )}
     </div>
   )
 }

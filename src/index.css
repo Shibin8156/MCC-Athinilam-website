@@ -33,6 +33,8 @@
 @layer utilities {
   .btn-modern {
     position: relative;
+    touch-action: manipulation;
+    -webkit-tap-highlight-color: transparent;
     transition:
       transform 200ms cubic-bezier(0.16, 1, 0.3, 1),
       background-color 200ms cubic-bezier(0.16, 1, 0.3, 1),
@@ -41,13 +43,15 @@
       box-shadow 220ms cubic-bezier(0.16, 1, 0.3, 1);
   }
 
-  .btn-modern:hover:not(:disabled) {
-    transform: translateY(-1.5px);
-    box-shadow: 0 10px 24px -10px rgba(133, 97, 62, 0.42);
+  @media (hover: hover) and (pointer: fine) {
+    .btn-modern:hover:not(:disabled) {
+      transform: translateY(-1.5px);
+      box-shadow: 0 10px 24px -10px rgba(133, 97, 62, 0.42);
+    }
   }
 
   .btn-modern:active:not(:disabled) {
-    transform: translateY(0) scale(0.985);
+    transform: translateY(0) scale(0.975);
     box-shadow: 0 4px 12px -6px rgba(133, 97, 62, 0.35);
   }
 
@@ -70,20 +74,28 @@
     pointer-events: none;
   }
 
-  .btn-sheen:hover:not(:disabled)::after {
+  .btn-sheen:hover:not(:disabled)::after,
+  .btn-sheen:active:not(:disabled)::after {
     transform: translateX(120%);
   }
 
   .card-modern {
+    -webkit-tap-highlight-color: transparent;
     transition:
       transform 240ms cubic-bezier(0.16, 1, 0.3, 1),
       border-color 220ms cubic-bezier(0.16, 1, 0.3, 1),
       box-shadow 260ms cubic-bezier(0.16, 1, 0.3, 1);
   }
 
-  .card-modern:hover {
-    transform: translateY(-2px);
-    box-shadow: 0 18px 40px -18px rgba(27, 21, 16, 0.14);
+  @media (hover: hover) and (pointer: fine) {
+    .card-modern:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 18px 40px -18px rgba(27, 21, 16, 0.14);
+    }
+  }
+
+  .card-modern:active {
+    transform: scale(0.99);
   }
 
   @keyframes navFadeSlide {
@@ -216,13 +228,35 @@
     transform: scaleY(1);
   }
 
+  @keyframes mesh-drift-fallback {
+    0% {
+      background-position: 0% 25%, 100% 75%, 50% 50%;
+    }
+    50% {
+      background-position: 85% 65%, 15% 25%, 60% 40%;
+    }
+    100% {
+      background-position: 0% 25%, 100% 75%, 50% 50%;
+    }
+  }
+
+  .mesh-drift-fallback-bg {
+    background-color: #F6F7FF;
+    background-image:
+      radial-gradient(68% 60% at 18% 22%, rgba(91, 112, 251, 0.42) 0%, rgba(164, 159, 249, 0.22) 45%, transparent 72%),
+      radial-gradient(64% 58% at 84% 78%, rgba(213, 178, 245, 0.52) 0%, rgba(164, 159, 249, 0.25) 48%, transparent 74%),
+      radial-gradient(75% 70% at 52% 48%, rgba(255, 255, 255, 0.92) 0%, rgba(235, 238, 255, 0.55) 60%, transparent 100%);
+    background-size: 150% 150%, 150% 150%, 130% 130%;
+    animation: mesh-drift-fallback 14s ease-in-out infinite;
+  }
+
   @keyframes ripple-animation {
     0% {
       transform: translate(-50%, -50%) scale(0);
-      opacity: 0.6;
+      opacity: 0.65;
     }
     100% {
-      transform: translate(-50%, -50%) scale(4);
+      transform: translate(-50%, -50%) scale(4.2);
       opacity: 0;
     }
   }
@@ -239,15 +273,29 @@
     }
   }
 
+  @keyframes liquid-metal-glint-sweep {
+    0% {
+      transform: translateX(-140%) skewX(-20deg);
+    }
+    38% {
+      transform: translateX(260%) skewX(-20deg);
+    }
+    100% {
+      transform: translateX(260%) skewX(-20deg);
+    }
+  }
+
   .liquid-metal-perspective {
     perspective: 1000px;
     perspective-origin: 50% 50%;
+    touch-action: manipulation;
+    -webkit-tap-highlight-color: transparent;
   }
 
   .liquid-metal-stage {
     transform-style: preserve-3d;
     transition:
-      transform 0.35s cubic-bezier(0.34, 1.56, 0.64, 1),
+      transform 0.28s cubic-bezier(0.34, 1.56, 0.64, 1),
       box-shadow 0.2s cubic-bezier(0.4, 0, 0.2, 1);
   }
 
@@ -255,19 +303,34 @@
     background: linear-gradient(
       118deg,
       #343230 0%,
-      #d6d3cd 18%,
-      #595550 36%,
-      #f6f4ef 52%,
-      #423f3c 72%,
-      #cfcbc4 88%,
+      #ece8e1 16%,
+      #595550 32%,
+      #ffffff 50%,
+      #484440 68%,
+      #dcd7ce 84%,
       #343230 100%
     );
     background-size: 240% 240%;
-    animation: liquid-metal-sheen 7s ease-in-out infinite;
+    animation: liquid-metal-sheen 4.5s ease-in-out infinite;
   }
 
   .liquid-metal-core {
-    background: linear-gradient(180deg, #242220 0%, #090808 100%);
+    background: linear-gradient(180deg, #282523 0%, #090808 100%);
+  }
+
+  .liquid-metal-glint {
+    position: absolute;
+    inset-block: 0;
+    left: 0;
+    width: 42%;
+    background: linear-gradient(
+      90deg,
+      transparent 0%,
+      rgba(255, 255, 255, 0.22) 50%,
+      transparent 100%
+    );
+    animation: liquid-metal-glint-sweep 5.2s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+    pointer-events: none;
   }
 
   .liquid-metal-core-pressed {
@@ -292,7 +355,7 @@
     border-radius: 9999px;
     background: radial-gradient(
       circle,
-      rgba(255, 255, 255, 0.45) 0%,
+      rgba(255, 255, 255, 0.5) 0%,
       rgba(255, 255, 255, 0) 70%
     );
     animation: ripple-animation 0.6s ease-out forwards;

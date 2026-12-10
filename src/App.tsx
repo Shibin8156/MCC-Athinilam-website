@@ -236,9 +236,9 @@ export default function App() {
       {/* Animated WebGL "Mesh drift" shader canvas behind page content */}
       <div
         aria-hidden="true"
-        className="pointer-events-none fixed inset-0 z-0 overflow-hidden"
+        className="pointer-events-none fixed inset-0 h-dvh z-0 overflow-hidden"
       >
-        <MeshDriftBackground />
+        <MeshDriftBackground alwaysActive />
         <div className="absolute inset-0 bg-white/42" />
       </div>
 

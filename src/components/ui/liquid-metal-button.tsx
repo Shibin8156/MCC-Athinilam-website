@@ -53,6 +53,7 @@ export function LiquidMetalButton({
 }: LiquidMetalButtonProps) {
   const [isHovered, setIsHovered] = useState(false);
   const [isPressed, setIsPressed] = useState(false);
+  const [isNearViewport, setIsNearViewport] = useState(false);
   const [ripples, setRipples] = useState<
     Array<{ xPct: number; yPct: number; id: number }>
   >([]);
@@ -63,7 +64,44 @@ export function LiquidMetalButton({
   const rippleId = useRef(0);
 
   useEffect(() => {
-    if (disabled) return;
+    const el = triggerRef.current;
+    if (!el || disabled) {
+      setIsNearViewport(false);
+      return;
+    }
+
+    const checkVisibility = () => el.offsetWidth > 0 && el.offsetHeight > 0;
+
+    if (typeof IntersectionObserver === "undefined") {
+      setIsNearViewport(checkVisibility());
+      return;
+    }
+
+    const io = new IntersectionObserver(
+      (entries) => {
+        const entry = entries[entries.length - 1];
+        if (!entry) return;
+        setIsNearViewport(entry.isIntersecting && checkVisibility());
+      },
+      { rootMargin: "140px" }
+    );
+    io.observe(el);
+
+    const onResize = () => {
+      if (!checkVisibility()) {
+        setIsNearViewport(false);
+      }
+    };
+    window.addEventListener("resize", onResize, { passive: true });
+
+    return () => {
+      io.disconnect();
+      window.removeEventListener("resize", onResize);
+    };
+  }, [disabled]);
+
+  useEffect(() => {
+    if (disabled || !isNearViewport) return;
     if (activeLiquidShaderCount >= MAX_LIVE_LIQUID_SHADERS) return;
     if (!shaderRef.current) return;
 
@@ -113,18 +151,47 @@ export function LiquidMetalButton({
         acquiredShaderSlot.current = false;
       }
     };
-  }, [disabled]);
+  }, [disabled, isNearViewport]);
 
-  const handleMouseEnter = () => {
-    if (disabled) return;
+  const spawnRipple = (clientX?: number, clientY?: number) => {
+    if (!triggerRef.current) return;
+    const rect = triggerRef.current.getBoundingClientRect();
+    const hasCoords = typeof clientX === "number" && typeof clientY === "number" && clientX > 0;
+    const xPct =
+      hasCoords && rect.width > 0 ? ((clientX - rect.left) / rect.width) * 100 : 50;
+    const yPct =
+      hasCoords && rect.height > 0 ? ((clientY - rect.top) / rect.height) * 100 : 50;
+    const id = rippleId.current++;
+    setRipples((prev) => [...prev, { xPct, yPct, id }]);
+    window.setTimeout(() => {
+      setRipples((prev) => prev.filter((r) => r.id !== id));
+    }, 600);
+  };
+
+  const handlePointerEnter = (e: React.PointerEvent<HTMLElement>) => {
+    if (disabled || e.pointerType !== "mouse") return;
     setIsHovered(true);
     shaderMount.current?.setSpeed(1);
   };
 
-  const handleMouseLeave = () => {
+  const handlePointerLeave = () => {
     setIsHovered(false);
     setIsPressed(false);
     shaderMount.current?.setSpeed(0.6);
+  };
+
+  const handlePointerDown = (e: React.PointerEvent<HTMLElement>) => {
+    if (disabled) return;
+    setIsPressed(true);
+    shaderMount.current?.setSpeed(2.2);
+    if (e.pointerType !== "mouse") {
+      spawnRipple(e.clientX, e.clientY);
+    }
+  };
+
+  const handlePointerUpOrCancel = () => {
+    setIsPressed(false);
+    shaderMount.current?.setSpeed(isHovered ? 1 : 0.6);
   };
 
   const handlePointerClick = (e: React.MouseEvent<HTMLElement>) => {
@@ -140,15 +207,8 @@ export function LiquidMetalButton({
       }, 300);
     }
 
-    if (triggerRef.current) {
-      const rect = triggerRef.current.getBoundingClientRect();
-      const xPct = rect.width > 0 ? ((e.clientX - rect.left) / rect.width) * 100 : 50;
-      const yPct = rect.height > 0 ? ((e.clientY - rect.top) / rect.height) * 100 : 50;
-      const id = rippleId.current++;
-      setRipples((prev) => [...prev, { xPct, yPct, id }]);
-      window.setTimeout(() => {
-        setRipples((prev) => prev.filter((r) => r.id !== id));
-      }, 600);
+    if (ripples.length === 0) {
+      spawnRipple(e.clientX, e.clientY);
     }
 
     onClick?.(e);
@@ -158,7 +218,7 @@ export function LiquidMetalButton({
     viewMode === "icon"
       ? "w-[46px] h-[46px] px-0"
       : size === "xs"
-        ? "h-[30px] px-3.5 text-[11px] min-w-0"
+        ? "h-[30px] px-3 text-[11px] min-w-0"
         : size === "sm"
           ? "h-[38px] px-4 text-[11px] min-w-[108px]"
           : "h-[46px] px-6 text-xs min-w-[142px]";
@@ -195,7 +255,7 @@ export function LiquidMetalButton({
         className={cn(
           "relative inline-flex items-center justify-center rounded-full liquid-metal-stage",
           className?.includes("w-full") && "w-full",
-          isPressed ? "translate-y-px scale-[0.98]" : "translate-y-0 scale-100",
+          isPressed ? "translate-y-px scale-[0.965]" : "translate-y-0 scale-100",
           shadowClass
         )}
       >
@@ -216,15 +276,17 @@ export function LiquidMetalButton({
           />
         </div>
 
-        {/* Inner Pill Surface */}
+        {/* Inner Pill Surface + Specular Light Glint */}
         <div
           aria-hidden="true"
           className={cn(
-            "pointer-events-none absolute inset-[2px] rounded-full transition-shadow duration-150",
+            "pointer-events-none absolute inset-[2px] rounded-full overflow-hidden transition-shadow duration-150",
             coreClassName ?? "liquid-metal-core",
             isPressed && "liquid-metal-core-pressed"
           )}
-        />
+        >
+          <div className="liquid-metal-glint" />
+        </div>
 
         {/* Interactive Clickable Layer + Ripples */}
         {href ? (
@@ -235,10 +297,11 @@ export function LiquidMetalButton({
             rel={rel}
             aria-label={ariaLabel}
             onClick={handlePointerClick}
-            onMouseEnter={handleMouseEnter}
-            onMouseLeave={handleMouseLeave}
-            onMouseDown={() => setIsPressed(true)}
-            onMouseUp={() => setIsPressed(false)}
+            onPointerEnter={handlePointerEnter}
+            onPointerLeave={handlePointerLeave}
+            onPointerDown={handlePointerDown}
+            onPointerUp={handlePointerUpOrCancel}
+            onPointerCancel={handlePointerUpOrCancel}
             className={sharedInteractiveClass}
           >
             <span className="relative z-10 inline-flex items-center justify-center gap-2 drop-shadow-[0_1px_2px_rgba(0,0,0,0.5)]">
@@ -261,10 +324,11 @@ export function LiquidMetalButton({
             aria-label={ariaLabel || (viewMode === "icon" ? label : undefined)}
             aria-pressed={ariaPressed}
             onClick={handlePointerClick}
-            onMouseEnter={handleMouseEnter}
-            onMouseLeave={handleMouseLeave}
-            onMouseDown={() => !disabled && setIsPressed(true)}
-            onMouseUp={() => setIsPressed(false)}
+            onPointerEnter={handlePointerEnter}
+            onPointerLeave={handlePointerLeave}
+            onPointerDown={handlePointerDown}
+            onPointerUp={handlePointerUpOrCancel}
+            onPointerCancel={handlePointerUpOrCancel}
             className={sharedInteractiveClass}
           >
             <span className="relative z-10 inline-flex items-center justify-center gap-2 drop-shadow-[0_1px_2px_rgba(0,0,0,0.5)]">
