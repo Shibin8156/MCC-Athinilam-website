@@ -2,7 +2,8 @@ import React from 'react';
 import { ArrowRight } from 'lucide-react';
 import { ChurchConfig } from '../types/church';
 import { CHURCH_IMAGES } from '../data/defaultChurch';
-import { EditorialArchRule, SectionCurveDivider } from './ModernOrnaments';
+import { EditorialArchRule } from './ModernOrnaments';
+import { LiquidMetalButton } from './ui/liquid-metal-button';
 
 interface WelcomeSectionProps {
   church: ChurchConfig;
@@ -16,35 +17,31 @@ export const WelcomeSection: React.FC<WelcomeSectionProps> = ({
   onConnectUs,
 }) => {
   return (
-    <section id="about" className="relative bg-white pt-16 pb-24 lg:pt-20 lg:pb-32 overflow-hidden">
+    <section id="about" className="relative bg-transparent pt-16 pb-16 lg:pt-20 lg:pb-24 overflow-hidden">
       <div className="max-w-6xl mx-auto px-6 lg:px-10 space-y-20 lg:space-y-28">
         {/* Row 1: Text Left, Real MCC Athinilam Front Photo Right with Curved Bronze Frame */}
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 lg:gap-16 items-center">
           <div className="lg:col-span-5 text-center lg:text-left">
-            <p className="text-[14px] uppercase tracking-[0.16em] text-[#85613E] font-medium mb-2">
+            <p className="text-[14px] uppercase tracking-[0.16em] text-[#6B4C2E] font-semibold mb-2">
               {church.malayalamName}
             </p>
-            <h2 className="font-serif text-3xl sm:text-4xl lg:text-[42px] leading-[1.15] font-normal text-[#231F1D] text-balance">
+            <h2 className="font-serif text-3xl sm:text-4xl lg:text-[42px] leading-[1.15] font-normal text-[#1A1D2E] text-balance">
               {church.welcomeHeading}
             </h2>
-            <p className="mt-5 text-[15px] sm:text-base leading-relaxed text-[#4A433E]">
+            <p className="mt-5 text-[15px] sm:text-base leading-relaxed text-[#252A3D]">
               {church.welcomeBody}
             </p>
-            <p className="mt-3 text-sm italic font-serif text-[#6D635B] text-[17px]">
+            <p className="mt-3 text-sm italic font-serif text-[#32384F] text-[17px]">
               {church.welcomeSubtext}
             </p>
             <div className="mt-7">
-              <button
-                type="button"
-                onClick={onAboutUs}
-                className="group btn-modern inline-flex items-center gap-2.5 px-7 py-2.5 text-xs font-semibold uppercase tracking-[0.15em] text-[#231F1D] border border-[#A07850] hover:bg-[#A07850] hover:text-white rounded-full whitespace-nowrap cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#A07850]"
-              >
+              <LiquidMetalButton onClick={onAboutUs}>
                 <span>About Us</span>
                 <ArrowRight
-                  className="w-3.5 h-3.5 transition-transform duration-200 group-hover:translate-x-0.5"
+                  className="w-3.5 h-3.5 transition-transform duration-200 group-hover/lm:translate-x-0.5"
                   aria-hidden="true"
                 />
-              </button>
+              </LiquidMetalButton>
             </div>
           </div>
 
@@ -88,43 +85,33 @@ export const WelcomeSection: React.FC<WelcomeSectionProps> = ({
           </div>
 
           <div className="lg:col-span-5 order-1 lg:order-2 text-center lg:text-left">
-            <p className="text-xs uppercase tracking-[0.16em] text-[#85613E] font-medium mb-2">
+            <p className="text-xs uppercase tracking-[0.16em] text-[#6B4C2E] font-semibold mb-2">
               Pastor Pr. Jose CM · Est. {church.foundedYear}
             </p>
-            <h2 className="font-serif text-3xl sm:text-4xl lg:text-[42px] leading-[1.15] font-normal text-[#231F1D] text-balance">
+            <h2 className="font-serif text-3xl sm:text-4xl lg:text-[42px] leading-[1.15] font-normal text-[#1A1D2E] text-balance">
               {church.connectHeadingPrefix}{' '}
-              <span className="italic font-normal text-[#85613E]">
+              <span className="italic font-normal text-[#6B4C2E]">
                 {church.connectHeadingItalic}
               </span>
             </h2>
-            <p className="mt-5 text-[15px] sm:text-base leading-relaxed text-[#4A433E]">
+            <p className="mt-5 text-[15px] sm:text-base leading-relaxed text-[#252A3D]">
               {church.connectBody}
             </p>
-            <p className="mt-3 text-sm italic font-serif text-[#6D635B] text-[17px]">
+            <p className="mt-3 text-sm italic font-serif text-[#32384F] text-[17px]">
               {church.connectSubtext}
             </p>
             <div className="mt-7">
-              <button
-                type="button"
-                onClick={onConnectUs}
-                className="group btn-modern inline-flex items-center gap-2.5 px-7 py-2.5 text-xs font-semibold uppercase tracking-[0.15em] text-[#231F1D] border border-[#A07850] hover:bg-[#A07850] hover:text-white rounded-full whitespace-nowrap cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#A07850]"
-              >
+              <LiquidMetalButton onClick={onConnectUs}>
                 <span>Connect With Us</span>
                 <ArrowRight
-                  className="w-3.5 h-3.5 transition-transform duration-200 group-hover:translate-x-0.5"
+                  className="w-3.5 h-3.5 transition-transform duration-200 group-hover/lm:translate-x-0.5"
                   aria-hidden="true"
                 />
-              </button>
+              </LiquidMetalButton>
             </div>
           </div>
         </div>
       </div>
-
-      <SectionCurveDivider
-        variant="wave"
-        fillClassName="text-[#F7F5F1]"
-        className="absolute bottom-0 inset-x-0 z-10"
-      />
     </section>
   );
 };

@@ -86,19 +86,19 @@ export const HeritageGallerySection: React.FC<HeritageGallerySectionProps> = ({
   return (
     <section
       id="gallery"
-      className="relative scroll-mt-20 bg-white pt-6 lg:pt-10 pb-8 lg:pb-12 overflow-hidden"
+      className="relative scroll-mt-20 bg-transparent pt-6 lg:pt-10 pb-8 lg:pb-12 overflow-hidden"
     >
       <div className="max-w-6xl mx-auto px-6 lg:px-10">
         <div className="flex flex-col md:flex-row md:items-end md:justify-between gap-4 mb-10">
           <div>
-            <p className="text-xs uppercase tracking-[0.18em] text-[#85613E] font-medium mb-2">
+            <p className="text-xs uppercase tracking-[0.18em] text-[#6B4C2E] font-semibold mb-2">
               Faithful Since {foundedYear}
             </p>
-            <h2 className="font-serif text-3xl sm:text-4xl lg:text-[40px] font-normal text-[#231F1D]">
+            <h2 className="font-serif text-3xl sm:text-4xl lg:text-[40px] font-normal text-[#1A1D2E]">
               Church & Heritage Gallery
             </h2>
           </div>
-          <p className="text-sm text-[#6D635B] max-w-md">
+          <p className="text-sm text-[#252A3D] max-w-md">
             Glimpses of our church in Athinilam, Sunday worship life, and midweek family fellowship.
           </p>
         </div>

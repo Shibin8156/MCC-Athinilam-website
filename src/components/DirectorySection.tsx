@@ -12,6 +12,7 @@ import {
   recordPasscodeAttemptFailure,
   verifyMemberPasscode,
 } from '../utils/churchLogic';
+import { LiquidMetalButton } from './ui/liquid-metal-button';
 
 interface DirectorySectionProps {
   churchName: string;
@@ -163,22 +164,20 @@ export const DirectorySection: React.FC<DirectorySectionProps> = ({
     : {
         id: 'directory',
         className: onBackHome
-          ? 'bg-[#F7F5F1] pt-28 lg:pt-32 pb-20 lg:pb-24 min-h-[75vh]'
-          : 'bg-[#F7F5F1] pt-12 lg:pt-16 pb-20 lg:pb-24',
+          ? 'bg-transparent pt-28 lg:pt-32 pb-20 lg:pb-24 min-h-[75vh]'
+          : 'bg-transparent pt-12 lg:pt-16 pb-20 lg:pb-24',
       };
 
   return (
     <WrapperTag {...wrapperProps}>
       <div className={embedded ? '' : 'max-w-6xl mx-auto px-6 lg:px-10'}>
         {!embedded && onBackHome && (
-          <button
-            type="button"
-            onClick={onBackHome}
-            className="inline-flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.14em] text-[#85613E] hover:text-[#231F1D] mb-6 cursor-pointer transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#A07850] rounded-sm"
-          >
-            <ArrowLeft className="w-3.5 h-3.5" aria-hidden="true" />
-            <span>Back to Church Home</span>
-          </button>
+          <div className="mb-6">
+            <LiquidMetalButton size="sm" onClick={onBackHome}>
+              <ArrowLeft className="w-3.5 h-3.5" aria-hidden="true" />
+              <span>Back to Church Home</span>
+            </LiquidMetalButton>
+          </div>
         )}
 
         {/* Section Header */}
@@ -212,14 +211,14 @@ export const DirectorySection: React.FC<DirectorySectionProps> = ({
           </div>
 
           {contactsVisible ? (
-            <button
-              type="button"
+            <LiquidMetalButton
+              size="sm"
               onClick={() => setSheetOpen(true)}
-              className="btn-modern self-start lg:self-end inline-flex items-center gap-2 px-5 py-2 text-xs font-semibold uppercase tracking-[0.13em] text-[#231F1D] bg-white border border-[#A07850] hover:bg-[#A07850] hover:text-white rounded-full whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#A07850]"
+              className="self-start lg:self-end"
             >
-              <FileText className="w-3.5 h-3.5" aria-hidden="true" />
+              <FileText className="w-3.5 h-3.5 text-[#D8B48A]" aria-hidden="true" />
               <span>View Original Registry Sheet</span>
-            </button>
+            </LiquidMetalButton>
           ) : (
             <span className="self-start lg:self-end inline-flex items-center gap-2 px-4 py-2 text-xs font-medium text-[#6D635B] bg-white border border-[#E5DDD0] rounded-full shadow-xs">
               <Lock className="w-3.5 h-3.5 text-[#85613E]" aria-hidden="true" />
@@ -248,14 +247,14 @@ export const DirectorySection: React.FC<DirectorySectionProps> = ({
 
             {contactsVisible ? (
               !isAdminSignedIn && (
-                <button
-                  type="button"
+                <LiquidMetalButton
+                  size="sm"
                   onClick={handleLock}
-                  className="btn-modern self-start lg:self-auto inline-flex items-center gap-1.5 px-4 py-1.5 text-xs font-semibold uppercase tracking-[0.12em] text-[#231F1D] bg-[#FAF7F2] border border-[#D4C9BA] hover:border-[#A07850] rounded-full whitespace-nowrap cursor-pointer"
+                  className="self-start lg:self-auto"
                 >
-                  <Lock className="w-3 h-3" aria-hidden="true" />
+                  <Lock className="w-3 h-3 text-[#D8B48A]" aria-hidden="true" />
                   <span>Lock Contacts</span>
-                </button>
+                </LiquidMetalButton>
               )
             ) : (
               <form onSubmit={handleUnlock} className="flex flex-col items-start lg:items-end gap-1.5 shrink-0">
@@ -275,14 +274,14 @@ export const DirectorySection: React.FC<DirectorySectionProps> = ({
                     placeholder="Member passcode"
                     className="w-40 px-3.5 py-2 text-xs bg-[#F7F5F1] border border-[#D4C9BA] focus:border-[#A07850] focus:outline-none rounded-xl"
                   />
-                  <button
+                  <LiquidMetalButton
                     type="submit"
+                    size="sm"
                     disabled={checkingPasscode}
-                    className="btn-modern btn-sheen inline-flex items-center gap-1.5 px-4 py-2 text-xs font-semibold uppercase tracking-[0.12em] text-white bg-[#A07850] hover:bg-[#85613E] disabled:opacity-60 rounded-full whitespace-nowrap shrink-0 cursor-pointer"
                   >
-                    <Unlock className="w-3 h-3" aria-hidden="true" />
+                    <Unlock className="w-3 h-3 text-[#D8B48A]" aria-hidden="true" />
                     <span>{checkingPasscode ? 'Checking...' : 'Unlock Contacts'}</span>
-                  </button>
+                  </LiquidMetalButton>
                 </div>
                 {passcodeError && (
                   <p className="text-xs text-red-700">{passcodeError}</p>
@@ -355,16 +354,16 @@ export const DirectorySection: React.FC<DirectorySectionProps> = ({
             <p className="mt-1.5 text-sm text-[#6D635B]">
               Try searching by surname (e.g., Punnassery, Mattathil, Kunnath) or family number.
             </p>
-            <button
-              type="button"
-              onClick={() => {
-                setQuery('');
-                setRoleFilter('All');
-              }}
-              className="btn-modern mt-4 px-5 py-2 text-xs font-semibold uppercase tracking-[0.12em] text-[#231F1D] bg-[#FAF7F2] border border-[#D4C9BA] hover:border-[#A07850] rounded-full cursor-pointer"
-            >
-              Clear Search
-            </button>
+            <div className="mt-4">
+              <LiquidMetalButton
+                size="sm"
+                onClick={() => {
+                  setQuery('');
+                  setRoleFilter('All');
+                }}
+                label="Clear Search"
+              />
+            </div>
           </div>
         ) : (
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3.5">
@@ -422,15 +421,13 @@ export const DirectorySection: React.FC<DirectorySectionProps> = ({
             <span className="text-xs text-[#6D635B] tabular-nums">
               Showing {displayed.length} of {filtered.length} families
             </span>
-            <button
-              type="button"
-              onClick={() => setShowAll((prev) => !prev)}
-              className="btn-modern px-7 py-2.5 text-xs font-semibold uppercase tracking-[0.14em] text-[#231F1D] bg-white border border-[#A07850] hover:bg-[#A07850] hover:text-white rounded-full whitespace-nowrap cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#A07850]"
-            >
-              {showAll
-                ? 'Show Fewer Families'
-                : `View All ${filtered.length} Church Families`}
-            </button>
+            <LiquidMetalButton onClick={() => setShowAll((prev) => !prev)}>
+              <span>
+                {showAll
+                  ? 'Show Fewer Families'
+                  : `View All ${filtered.length} Church Families`}
+              </span>
+            </LiquidMetalButton>
           </div>
         )}
       </div>

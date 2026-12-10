@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import {
+  ArrowLeft,
   ArrowRight,
   Calendar,
   CalendarPlus,
@@ -18,7 +19,9 @@ import {
   filterUnifiedSchedule,
   getEventIcsFilename,
 } from '../utils/churchLogic';
-import { EditorialArchRule, SectionCurveDivider } from './ModernOrnaments';
+import { EditorialArchRule } from './ModernOrnaments';
+import { ShaderCardBackdrop } from './ui/feature-shader-cards';
+import { LiquidMetalButton } from './ui/liquid-metal-button';
 
 interface ServiceTimesSectionProps {
   services: ServiceTime[];
@@ -33,6 +36,7 @@ interface ServiceTimesSectionProps {
   onAddEventClick?: () => void;
   selectedCategory?: string;
   onSelectCategory?: (category: string) => void;
+  onBackHome?: () => void;
 }
 
 const UNIFIED_CATEGORIES = [
@@ -58,6 +62,7 @@ export const ServiceTimesSection: React.FC<ServiceTimesSectionProps> = ({
   onAddEventClick,
   selectedCategory,
   onSelectCategory,
+  onBackHome,
 }) => {
   const [internalCategory, setInternalCategory] = useState<string>('All');
   const activeCategory = selectedCategory ?? internalCategory;
@@ -99,18 +104,17 @@ export const ServiceTimesSection: React.FC<ServiceTimesSectionProps> = ({
     }, 2500);
   };
 
+  const HeadingTag = onBackHome ? 'h1' : 'h2';
+
   return (
     <section
       id="services"
-      className="relative scroll-mt-20 py-28 lg:py-36 bg-[#161311] text-white overflow-hidden"
+      className={
+        onBackHome
+          ? 'relative scroll-mt-20 py-14 lg:py-16 mx-2 sm:mx-4 lg:mx-6 mt-24 sm:mt-28 mb-8 min-h-[80vh] rounded-[2rem] lg:rounded-[3rem] bg-[#161311] text-white overflow-hidden shadow-2xl'
+          : 'relative scroll-mt-20 py-20 lg:py-24 mx-2 sm:mx-4 lg:mx-6 my-4 rounded-[2rem] lg:rounded-[3rem] bg-[#161311] text-white overflow-hidden shadow-2xl'
+      }
     >
-      {/* Top Curved Arch Transition from Warm Parchment (#F7F5F1) */}
-      <SectionCurveDivider
-        fillClassName="text-[#F7F5F1]"
-        variant="arch"
-        flip
-        className="absolute top-0 inset-x-0 z-10"
-      />
 
       {/* Worship Hall Backdrop */}
       <div className="absolute inset-0 bg-gradient-to-br from-[#2B231C] to-[#14110F]">
@@ -131,13 +135,22 @@ export const ServiceTimesSection: React.FC<ServiceTimesSectionProps> = ({
       </div>
 
       <div className="relative z-10 max-w-6xl mx-auto px-6 lg:px-10">
+        {onBackHome && (
+          <div className="mb-6">
+            <LiquidMetalButton size="sm" onClick={onBackHome}>
+              <ArrowLeft className="w-3.5 h-3.5" aria-hidden="true" />
+              <span>Back to Church Home</span>
+            </LiquidMetalButton>
+          </div>
+        )}
+
         <div className="text-center max-w-2xl mx-auto mb-10">
           <p className="text-xs uppercase tracking-[0.18em] text-[#D4B48E] font-medium mb-2">
             Pentecostal Worship & Prayer Schedule
           </p>
-          <h2 className="font-serif text-3xl sm:text-4xl lg:text-[44px] font-normal tracking-tight text-white">
+          <HeadingTag className="font-serif text-3xl sm:text-4xl lg:text-[44px] font-normal tracking-tight text-white">
             Sunday & Weekly Meeting Times
-          </h2>
+          </HeadingTag>
           <p className="mt-3 text-sm sm:text-[15px] text-white/78 leading-relaxed">
             Auto-updated weekly schedule and special church events in Indian Standard Time—save any gathering directly to your calendar or RSVP.
           </p>
@@ -187,21 +200,17 @@ export const ServiceTimesSection: React.FC<ServiceTimesSectionProps> = ({
               Regular weekly services are always running under All. Church leadership can add special conferences or conventions in the Events tab.
             </p>
             <div className="mt-6 flex flex-wrap justify-center gap-3">
-              <button
-                type="button"
+              <LiquidMetalButton
+                size="sm"
                 onClick={() => setActiveCategory('All')}
-                className="btn-modern px-6 py-2.5 text-xs font-semibold uppercase tracking-[0.13em] text-white bg-white/10 hover:bg-white/20 border border-white/20 rounded-full cursor-pointer"
-              >
-                Show Weekly Schedule
-              </button>
+                label="Show Weekly Schedule"
+              />
               {onAddEventClick && (
-                <button
-                  type="button"
+                <LiquidMetalButton
+                  size="sm"
                   onClick={onAddEventClick}
-                  className="btn-modern btn-sheen px-6 py-2.5 text-xs font-semibold uppercase tracking-[0.13em] text-white bg-[#A07850] hover:bg-[#85613E] rounded-full cursor-pointer"
-                >
-                  Add Special Event
-                </button>
+                  label="Add Special Event"
+                />
               )}
             </div>
           </div>
@@ -215,7 +224,7 @@ export const ServiceTimesSection: React.FC<ServiceTimesSectionProps> = ({
                 : 'md:grid-cols-2 lg:grid-cols-3'
             }`}
           >
-            {visibleItems.map((item) => {
+            {visibleItems.map((item, index) => {
               const isRsvped = rsvpedEventIds.includes(item.rsvpEventId);
               const displayRsvpCount = item.rsvpCount + (isRsvped ? 1 : 0);
               const googleCalUrl = buildGoogleCalendarUrl(item.calendarEvent, churchName);
@@ -224,19 +233,24 @@ export const ServiceTimesSection: React.FC<ServiceTimesSectionProps> = ({
               return (
                 <article
                   key={item.id}
-                  className={`group relative flex flex-col justify-between text-center px-6 py-7 rounded-2xl backdrop-blur-md border card-modern overflow-hidden ${
-                    item.isSpecialEvent
-                      ? 'bg-[#2A2018]/90 border-[#D4B48E]/60 hover:border-[#E5C9A8]'
-                      : 'bg-white/[0.05] border-white/15 hover:border-[#D4B48E]/55 hover:bg-white/[0.08]'
-                  }`}
+                  className="group relative flex flex-col text-center rounded-2xl card-modern overflow-hidden"
                 >
-                  {/* Subtle Curved Top Rim Accent */}
+                  <ShaderCardBackdrop index={index} roundedClassName="rounded-2xl" />
+
                   <div
-                    aria-hidden="true"
-                    className={`absolute inset-x-8 top-0 h-[1.5px] bg-gradient-to-r from-transparent ${
-                      item.isSpecialEvent ? 'via-[#E5C9A8]/85' : 'via-[#D4B48E]/60'
-                    } to-transparent`}
-                  />
+                    className={`relative z-10 flex-1 flex flex-col justify-between px-6 py-7 rounded-2xl bg-black/80 border transition-colors ${
+                      item.isSpecialEvent
+                        ? 'border-[#D4B48E]/70 group-hover:border-[#E5C9A8]'
+                        : 'border-white/20 group-hover:border-white/35'
+                    }`}
+                  >
+                    {/* Subtle Curved Top Rim Accent */}
+                    <div
+                      aria-hidden="true"
+                      className={`absolute inset-x-8 top-0 h-[1.5px] bg-gradient-to-r from-transparent ${
+                        item.isSpecialEvent ? 'via-[#E5C9A8]/85' : 'via-[#D4B48E]/60'
+                      } to-transparent`}
+                    />
 
                   <div className="w-full">
                     {/* Unboxed Upcoming IST Date + Frequency Line */}
@@ -296,42 +310,36 @@ export const ServiceTimesSection: React.FC<ServiceTimesSectionProps> = ({
 
                   {/* Interactive Card Footer: Plan a Visit + Calendar + RSVP */}
                   <div className="mt-5 pt-4 border-t border-white/10 space-y-3 w-full">
-                    <div className="flex flex-wrap items-center justify-center gap-2">
-                      <button
-                        type="button"
+                    <div className="flex flex-wrap items-center justify-center gap-2.5">
+                      <LiquidMetalButton
+                        size="sm"
                         onClick={() =>
                           item.serviceId
                             ? onPlanVisitForService(item.serviceId)
                             : onJoinGroup(item.title)
                         }
-                        className="btn-modern btn-sheen inline-flex items-center gap-1.5 px-5 py-2 text-[11px] font-semibold uppercase tracking-[0.14em] text-white bg-[#A07850] hover:bg-[#85613E] rounded-full whitespace-nowrap cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#D4B48E]"
                       >
                         <span>Plan a Visit</span>
                         <ArrowRight
-                          className="w-3.5 h-3.5 transition-transform duration-200 group-hover:translate-x-0.5"
+                          className="w-3.5 h-3.5 transition-transform duration-200 group-hover/lm:translate-x-0.5"
                           aria-hidden="true"
                         />
-                      </button>
+                      </LiquidMetalButton>
 
-                      <button
-                        type="button"
+                      <LiquidMetalButton
+                        size="sm"
                         onClick={() => onToggleRsvp(item.rsvpEventId)}
                         aria-pressed={isRsvped}
-                        className={`btn-modern inline-flex items-center gap-1.5 px-4 py-2 text-[11px] font-semibold uppercase tracking-[0.12em] rounded-full border whitespace-nowrap cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#D4B48E] ${
-                          isRsvped
-                            ? 'bg-white text-[#1B1816] border-white'
-                            : 'bg-white/[0.06] text-white/90 border-white/25 hover:border-[#D4B48E] hover:text-[#E5C9A8]'
-                        }`}
                       >
                         {isRsvped ? (
                           <>
-                            <Check className="w-3 h-3" aria-hidden="true" />
-                            <span>Going ({displayRsvpCount})</span>
+                            <Check className="w-3 h-3 text-[#E5C9A8]" aria-hidden="true" />
+                            <span className="text-[#F0D9BD]">Going ({displayRsvpCount})</span>
                           </>
                         ) : (
                           <span>RSVP ({displayRsvpCount})</span>
                         )}
-                      </button>
+                      </LiquidMetalButton>
                     </div>
 
                     {/* Compact Calendar Links */}
@@ -372,6 +380,7 @@ export const ServiceTimesSection: React.FC<ServiceTimesSectionProps> = ({
                       </button>
                     </div>
                   </div>
+                </div>
                 </article>
               );
             })}
@@ -380,26 +389,15 @@ export const ServiceTimesSection: React.FC<ServiceTimesSectionProps> = ({
 
         {/* Bottom Prayer Request Action */}
         <div className="mt-11 text-center">
-          <button
-            type="button"
-            onClick={onRequestPrayer}
-            className="btn-modern btn-sheen group inline-flex items-center gap-2.5 px-7 py-2.5 text-xs font-semibold uppercase tracking-[0.14em] text-[#F5EFE6] bg-white/[0.08] hover:bg-[#A07850] border border-[#D4B48E]/45 hover:border-[#A07850] rounded-full whitespace-nowrap cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#D4B48E]"
-          >
+          <LiquidMetalButton onClick={onRequestPrayer}>
             <span>Request Prayer</span>
             <ArrowRight
-              className="w-3.5 h-3.5 transition-transform duration-200 group-hover:translate-x-0.5"
+              className="w-3.5 h-3.5 transition-transform duration-200 group-hover/lm:translate-x-0.5"
               aria-hidden="true"
             />
-          </button>
+          </LiquidMetalButton>
         </div>
       </div>
-
-      {/* Bottom Curved Wave Transition into White Pastor Section */}
-      <SectionCurveDivider
-        fillClassName="text-white"
-        variant="wave"
-        className="absolute bottom-0 inset-x-0 z-10"
-      />
     </section>
   );
 };

@@ -81,7 +81,7 @@ export const ChurchCrest: React.FC<ChurchCrestProps> = ({
             textAnchor="middle"
             fill="currentColor"
             fontSize="11"
-            fontFamily="Cormorant Garamond, Georgia, serif"
+            fontFamily='"SF Pro Display", -apple-system, BlinkMacSystemFont, "Inter", "Helvetica Neue", Helvetica, Arial, sans-serif'
             letterSpacing="0.08em"
             fontWeight="600"
           >

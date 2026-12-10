@@ -1,7 +1,7 @@
 import React from 'react';
 import { ArrowRight, Play } from 'lucide-react';
 import { MediaResource } from '../types/church';
-import { SectionCurveDivider } from './ModernOrnaments';
+import { LiquidMetalButton } from './ui/liquid-metal-button';
 
 interface ResourcesSectionProps {
   resources: MediaResource[];
@@ -15,7 +15,7 @@ export const ResourcesSection: React.FC<ResourcesSectionProps> = ({
   onOpenWatchLive,
 }) => {
   return (
-    <section id="media" className="relative bg-white pt-10 lg:pt-14 pb-24 lg:pb-32 overflow-hidden">
+    <section id="media" className="relative bg-transparent pt-10 lg:pt-14 pb-16 lg:pb-20 overflow-hidden">
       <div className="max-w-6xl mx-auto px-6 lg:px-10">
         <div className="text-center max-w-xl mx-auto mb-14">
           <p className="text-xs uppercase tracking-[0.18em] text-[#85613E] font-medium mb-2">
@@ -30,7 +30,7 @@ export const ResourcesSection: React.FC<ResourcesSectionProps> = ({
           {resources.map((item) => (
             <article
               key={item.id}
-              className="rounded-3xl bg-[#FCFBF8] border border-[#E6DFD4] p-4 sm:p-5 flex flex-col card-modern"
+              className="rounded-3xl bg-white/88 backdrop-blur-sm border border-[#E6DFD4] p-4 sm:p-5 flex flex-col card-modern"
             >
               {/* Nested 16:9 Framed Video Preview */}
               <button
@@ -81,17 +81,16 @@ export const ResourcesSection: React.FC<ResourcesSectionProps> = ({
                 </div>
 
                 <div className="mt-5 pt-4 border-t border-[#EFE9DF]">
-                  <button
-                    type="button"
+                  <LiquidMetalButton
+                    size="sm"
                     onClick={() => onSelectResource(item)}
-                    className="btn-modern group inline-flex items-center gap-2 px-5 py-2 text-xs font-semibold uppercase tracking-[0.13em] text-[#231F1D] bg-white border border-[#A07850] hover:bg-[#A07850] hover:text-white rounded-full whitespace-nowrap cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#A07850]"
                   >
                     <span>{item.playlistLabel}</span>
                     <ArrowRight
-                      className="w-3.5 h-3.5 transition-transform duration-200 group-hover:translate-x-0.5"
+                      className="w-3.5 h-3.5 transition-transform duration-200 group-hover/lm:translate-x-0.5"
                       aria-hidden="true"
                     />
-                  </button>
+                  </LiquidMetalButton>
                 </div>
               </div>
             </article>
@@ -99,26 +98,16 @@ export const ResourcesSection: React.FC<ResourcesSectionProps> = ({
         </div>
 
         <div className="mt-14 text-center">
-          <button
-            type="button"
-            onClick={onOpenWatchLive}
-            className="btn-modern btn-sheen group inline-flex items-center gap-2.5 px-8 py-3 text-xs font-semibold uppercase tracking-[0.15em] text-white bg-[#231F1D] hover:bg-[#3A322C] rounded-full whitespace-nowrap cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#A07850]"
-          >
+          <LiquidMetalButton onClick={onOpenWatchLive}>
             <Play className="w-3.5 h-3.5 fill-current" aria-hidden="true" />
             <span>Sunday Worship Livestream</span>
             <ArrowRight
-              className="w-3.5 h-3.5 transition-transform duration-200 group-hover:translate-x-0.5"
+              className="w-3.5 h-3.5 transition-transform duration-200 group-hover/lm:translate-x-0.5"
               aria-hidden="true"
             />
-          </button>
+          </LiquidMetalButton>
         </div>
       </div>
-
-      <SectionCurveDivider
-        variant="wave"
-        fillClassName="text-[#F7F5F1]"
-        className="absolute bottom-0 inset-x-0 z-10"
-      />
     </section>
   );
 };

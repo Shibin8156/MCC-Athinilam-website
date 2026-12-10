@@ -1,6 +1,9 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { ChevronDown, Menu, X } from 'lucide-react';
 import { ChurchCrest } from './ChurchCrest';
+import AnimatedDropdown, { type DropdownItem } from './ui/animated-dropdown';
+import GradientShimmer from './ui/gradient-shimmer';
+import { LiquidMetalButton } from './ui/liquid-metal-button';
 
 type DesktopMenuKey = 'about' | 'events' | 'ministries' | 'leadership' | null;
 
@@ -45,34 +48,22 @@ export const Navbar: React.FC<NavbarProps> = ({
 
   useEffect(() => {
     const onScroll = () => {
-      setScrolled(window.scrollY > 40);
+      const top =
+        window.scrollY ||
+        window.pageYOffset ||
+        document.documentElement.scrollTop ||
+        0;
+      setScrolled(top > 40);
     };
-    window.addEventListener('scroll', onScroll, { passive: true });
-    return () => window.removeEventListener('scroll', onScroll);
+    onScroll();
+    window.addEventListener('scroll', onScroll, { passive: true, capture: true });
+    return () => window.removeEventListener('scroll', onScroll, true);
   }, []);
-
-  useEffect(() => {
-    if (!openMenu) return;
-    const onPointerDown = (e: MouseEvent) => {
-      if (headerRef.current && !headerRef.current.contains(e.target as Node)) {
-        setOpenMenu(null);
-      }
-    };
-    const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') setOpenMenu(null);
-    };
-    document.addEventListener('mousedown', onPointerDown);
-    window.addEventListener('keydown', onKeyDown);
-    return () => {
-      document.removeEventListener('mousedown', onPointerDown);
-      window.removeEventListener('keydown', onKeyDown);
-    };
-  }, [openMenu]);
 
   const solidBar = forceSolid || scrolled || mobileOpen;
 
   const handleAnchorNavigate = (
-    e: React.MouseEvent<HTMLAnchorElement>,
+    e: React.MouseEvent<HTMLElement>,
     hash: string
   ) => {
     setOpenMenu(null);
@@ -85,30 +76,57 @@ export const Navbar: React.FC<NavbarProps> = ({
 
   const getTriggerClass = (menuKey: Exclude<DesktopMenuKey, null>) => {
     const isActive = openMenu === menuKey;
-    return `nav-link-fx inline-flex items-center gap-1 py-1 whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#A07850] rounded-sm ${
+    return `nav-link-fx inline-flex items-center gap-1 py-1 whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-none focus-visible:ring-2 ${
+      solidBar ? 'focus-visible:ring-[#5B70FB]' : 'focus-visible:ring-[#A07850]'
+    } rounded-sm ${
       isActive
         ? solidBar
-          ? 'text-[#85613E] !opacity-100'
+          ? 'text-[#4A5CE2] !opacity-100'
           : 'text-[#E5C9A8] !opacity-100'
         : `group-hover/nav:opacity-75 hover:!opacity-100 ${
-            solidBar ? 'hover:text-[#231F1D]' : 'hover:text-white'
+            solidBar ? 'hover:text-[#1A1D2E]' : 'hover:text-white'
           }`
     }`;
   };
 
-  const dropdownItemClass =
-    'nav-dropdown-item w-full text-left block pl-3.5 pr-3 py-1.5 rounded-lg text-sm font-medium text-[#231F1D] whitespace-nowrap hover:bg-[#F7F5F1] transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#A07850]';
+  const dropdownMenuClass =
+    'min-w-44 w-max bg-white border border-neutral-200 rounded-xl shadow-lg p-1.5 text-black';
 
-  const dropdownPanelClass =
-    'nav-dropdown-panel absolute top-full mt-2.5 min-w-44 w-max bg-white/98 backdrop-blur-md border border-[#E5DFD6] rounded-xl shadow-lg p-1.5 text-[#231F1D]';
+  const dropdownItemClass =
+    'block w-full text-left px-3 py-1.5 rounded-lg border-0 bg-white hover:bg-neutral-100 text-sm font-medium text-black whitespace-nowrap transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-black';
+
+  const aboutItems: DropdownItem[] = [
+    { name: 'Our History', onClick: () => onOpenAbout('history') },
+    { name: 'What We Believe', onClick: () => onOpenAbout('beliefs') },
+  ];
+
+  const eventsItems: DropdownItem[] = [
+    { name: 'Sunday Meeting', onClick: () => onOpenEventsSchedule('Sunday Meeting') },
+    { name: 'Weekly Meeting', onClick: () => onOpenEventsSchedule('Weekly Meeting') },
+  ];
+
+  const ministriesItems: DropdownItem[] = [
+    { name: 'Prayer Fellowship Details', onClick: () => onOpenMinistries() },
+    { name: 'Watch Sermon Links', onClick: () => onOpenSermons() },
+  ];
+
+  const leadershipItems: DropdownItem[] = [
+    {
+      name: 'Pastor',
+      link: '#pastor',
+      onClick: (e) => handleAnchorNavigate(e, '#pastor'),
+    },
+    { name: 'Committee', onClick: () => onOpenCommittee() },
+    { name: 'Members Details', onClick: () => onOpenMembers() },
+  ];
 
   return (
     <header
       ref={headerRef}
-      className={`fixed top-0 inset-x-0 z-40 transition-colors duration-200 ${
+      className={`fixed top-0 inset-x-0 z-40 transition-all duration-300 ${
         solidBar
-          ? 'bg-white/95 backdrop-blur-md border-b border-[#E5DFD6] shadow-xs'
-          : 'bg-transparent'
+          ? 'bg-gradient-to-r from-[#EEF1FF]/78 via-[#F8F8FF]/76 to-[#F2EDFF]/78 backdrop-blur-xl border-b border-[#A49FF9]/35 shadow-[0_8px_28px_-12px_rgba(91,112,251,0.18)]'
+          : 'bg-gradient-to-b from-[#1A130D]/50 via-[#1A130D]/18 to-transparent'
       }`}
     >
       <div className="max-w-7xl mx-auto px-6 lg:px-10 h-16 md:h-20 flex items-center justify-between gap-8">
@@ -116,9 +134,11 @@ export const Navbar: React.FC<NavbarProps> = ({
         <a
           href="#top"
           onClick={(e) => handleAnchorNavigate(e, '#top')}
-          className={`flex items-center gap-3 transition-colors whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#A07850] rounded-sm py-1 ${
+          className={`flex items-center gap-3 transition-colors whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 ${
+            solidBar ? 'focus-visible:ring-[#5B70FB]' : 'focus-visible:ring-[#A07850]'
+          } rounded-sm py-1 ${
             solidBar
-              ? 'text-[#231F1D] hover:text-[#85613E]'
+              ? 'text-[#1A1D2E] hover:text-[#4A5CE2]'
               : 'text-white hover:text-[#E5C9A8]'
           }`}
         >
@@ -128,252 +148,122 @@ export const Navbar: React.FC<NavbarProps> = ({
             logoUrl={logoUrl}
             churchName={churchName}
             size="sm"
-            className={solidBar ? 'text-[#85613E]' : 'text-[#D8B48A]'}
+            className={solidBar ? 'text-[#4A5CE2]' : 'text-[#D8B48A]'}
           />
-          <span className="font-serif text-xl md:text-2xl font-medium tracking-tight">
+          <GradientShimmer
+            gradient="sunrise"
+            easing="gentle"
+            duration={3.6}
+            spread={3}
+            angle={105}
+            pauseBetween={1600}
+            className="font-serif text-xl md:text-2xl font-medium tracking-tight"
+          >
             {shortName || churchName}
-          </span>
+          </GradientShimmer>
         </a>
 
-        {/* Zone 2: 4 concise top topics (About, Events, Ministries, Leadership) */}
+        {/* Zone 2: 4 concise top topics powered by AnimatedDropdown */}
         <nav
           aria-label="Primary Navigation"
           className={`group/nav nav-bar-animate hidden md:flex items-center gap-6 lg:gap-8 text-sm font-medium ${
-            solidBar ? 'nav-theme-dark text-[#4A433E]' : 'nav-theme-light text-white/90'
+            solidBar ? 'nav-theme-indigo text-[#232846]' : 'nav-theme-light text-white/92'
           }`}
         >
-          {/* Topic 1: About (Our History, What We Believe) */}
-          <div className="relative">
-            <button
-              type="button"
-              aria-haspopup="menu"
-              aria-expanded={openMenu === 'about'}
-              onClick={() => setOpenMenu((prev) => (prev === 'about' ? null : 'about'))}
-              className={getTriggerClass('about')}
-            >
-              <span>About</span>
-              <ChevronDown
-                className={`w-3.5 h-3.5 transition-transform duration-200 ease-out ${
-                  openMenu === 'about' ? 'rotate-180' : ''
-                }`}
-                aria-hidden="true"
-              />
-            </button>
+          <AnimatedDropdown
+            text="About"
+            items={aboutItems}
+            open={openMenu === 'about'}
+            onOpenChange={(next) => setOpenMenu(next ? 'about' : null)}
+            align="left"
+            triggerVariant="nav"
+            triggerSize="none"
+            triggerClassName={getTriggerClass('about')}
+            chevronClassName="w-3.5 h-3.5"
+            menuClassName={dropdownMenuClass}
+            itemClassName={dropdownItemClass}
+            menuAriaLabel="About menu"
+          />
 
-            {openMenu === 'about' && (
-              <div
-                role="menu"
-                aria-label="About menu"
-                className={`${dropdownPanelClass} left-0`}
-              >
-                <button
-                  type="button"
-                  role="menuitem"
-                  onClick={() => {
-                    setOpenMenu(null);
-                    onOpenAbout('history');
-                  }}
-                  className={dropdownItemClass}
-                >
-                  Our History
-                </button>
-                <button
-                  type="button"
-                  role="menuitem"
-                  onClick={() => {
-                    setOpenMenu(null);
-                    onOpenAbout('beliefs');
-                  }}
-                  className={dropdownItemClass}
-                >
-                  What We Believe
-                </button>
-              </div>
-            )}
-          </div>
+          <AnimatedDropdown
+            text="Events"
+            items={eventsItems}
+            open={openMenu === 'events'}
+            onOpenChange={(next) => setOpenMenu(next ? 'events' : null)}
+            align="left"
+            triggerVariant="nav"
+            triggerSize="none"
+            triggerClassName={getTriggerClass('events')}
+            chevronClassName="w-3.5 h-3.5"
+            menuClassName={dropdownMenuClass}
+            itemClassName={dropdownItemClass}
+            menuAriaLabel="Events menu"
+          />
 
-          {/* Topic 2: Events (Sunday Meeting, Weekly Meeting) */}
-          <div className="relative">
-            <button
-              type="button"
-              aria-haspopup="menu"
-              aria-expanded={openMenu === 'events'}
-              onClick={() => setOpenMenu((prev) => (prev === 'events' ? null : 'events'))}
-              className={getTriggerClass('events')}
-            >
-              <span>Events</span>
-              <ChevronDown
-                className={`w-3.5 h-3.5 transition-transform duration-200 ease-out ${
-                  openMenu === 'events' ? 'rotate-180' : ''
-                }`}
-                aria-hidden="true"
-              />
-            </button>
+          <AnimatedDropdown
+            text="Ministries"
+            items={ministriesItems}
+            open={openMenu === 'ministries'}
+            onOpenChange={(next) => setOpenMenu(next ? 'ministries' : null)}
+            align="left"
+            triggerVariant="nav"
+            triggerSize="none"
+            triggerClassName={getTriggerClass('ministries')}
+            chevronClassName="w-3.5 h-3.5"
+            menuClassName={dropdownMenuClass}
+            itemClassName={dropdownItemClass}
+            menuAriaLabel="Ministries menu"
+          />
 
-            {openMenu === 'events' && (
-              <div
-                role="menu"
-                aria-label="Events menu"
-                className={`${dropdownPanelClass} left-0`}
-              >
-                <button
-                  type="button"
-                  role="menuitem"
-                  onClick={() => {
-                    setOpenMenu(null);
-                    onOpenEventsSchedule('Sunday Meeting');
-                  }}
-                  className={dropdownItemClass}
-                >
-                  Sunday Meeting
-                </button>
-                <button
-                  type="button"
-                  role="menuitem"
-                  onClick={() => {
-                    setOpenMenu(null);
-                    onOpenEventsSchedule('Weekly Meeting');
-                  }}
-                  className={dropdownItemClass}
-                >
-                  Weekly Meeting
-                </button>
-              </div>
-            )}
-          </div>
-
-          {/* Topic 3: Ministries (Prayer Fellowship Details, Watch Sermon Links) */}
-          <div className="relative">
-            <button
-              type="button"
-              aria-haspopup="menu"
-              aria-expanded={openMenu === 'ministries'}
-              onClick={() =>
-                setOpenMenu((prev) => (prev === 'ministries' ? null : 'ministries'))
-              }
-              className={getTriggerClass('ministries')}
-            >
-              <span>Ministries</span>
-              <ChevronDown
-                className={`w-3.5 h-3.5 transition-transform duration-200 ease-out ${
-                  openMenu === 'ministries' ? 'rotate-180' : ''
-                }`}
-                aria-hidden="true"
-              />
-            </button>
-
-            {openMenu === 'ministries' && (
-              <div
-                role="menu"
-                aria-label="Ministries menu"
-                className={`${dropdownPanelClass} left-0`}
-              >
-                <button
-                  type="button"
-                  role="menuitem"
-                  onClick={() => {
-                    setOpenMenu(null);
-                    onOpenMinistries();
-                  }}
-                  className={dropdownItemClass}
-                >
-                  Prayer Fellowship Details
-                </button>
-                <button
-                  type="button"
-                  role="menuitem"
-                  onClick={() => {
-                    setOpenMenu(null);
-                    onOpenSermons();
-                  }}
-                  className={dropdownItemClass}
-                >
-                  Watch Sermon Links
-                </button>
-              </div>
-            )}
-          </div>
-
-          {/* Topic 4: Leadership (Pastor, Committee, Members Details) */}
-          <div className="relative">
-            <button
-              type="button"
-              aria-haspopup="menu"
-              aria-expanded={openMenu === 'leadership'}
-              onClick={() =>
-                setOpenMenu((prev) => (prev === 'leadership' ? null : 'leadership'))
-              }
-              className={getTriggerClass('leadership')}
-            >
-              <span>Leadership</span>
-              <ChevronDown
-                className={`w-3.5 h-3.5 transition-transform duration-200 ease-out ${
-                  openMenu === 'leadership' ? 'rotate-180' : ''
-                }`}
-                aria-hidden="true"
-              />
-            </button>
-
-            {openMenu === 'leadership' && (
-              <div
-                role="menu"
-                aria-label="Leadership menu"
-                className={`${dropdownPanelClass} right-0`}
-              >
-                <a
-                  href="#pastor"
-                  role="menuitem"
-                  onClick={(e) => handleAnchorNavigate(e, '#pastor')}
-                  className={dropdownItemClass}
-                >
-                  Pastor
-                </a>
-                <button
-                  type="button"
-                  role="menuitem"
-                  onClick={() => {
-                    setOpenMenu(null);
-                    onOpenCommittee();
-                  }}
-                  className={dropdownItemClass}
-                >
-                  Committee
-                </button>
-                <button
-                  type="button"
-                  role="menuitem"
-                  onClick={() => {
-                    setOpenMenu(null);
-                    onOpenMembers();
-                  }}
-                  className={dropdownItemClass}
-                >
-                  Members Details
-                </button>
-              </div>
-            )}
-          </div>
+          <AnimatedDropdown
+            text="Leadership"
+            items={leadershipItems}
+            open={openMenu === 'leadership'}
+            onOpenChange={(next) => setOpenMenu(next ? 'leadership' : null)}
+            align="right"
+            triggerVariant="nav"
+            triggerSize="none"
+            triggerClassName={getTriggerClass('leadership')}
+            chevronClassName="w-3.5 h-3.5"
+            menuClassName={dropdownMenuClass}
+            itemClassName={dropdownItemClass}
+            menuAriaLabel="Leadership menu"
+          />
         </nav>
 
         {/* Zone 3: 1 Primary Action + Mobile Menu Trigger */}
         <div className="flex items-center gap-3 shrink-0">
-          <button
-            type="button"
+          <LiquidMetalButton
             onClick={onPlanVisit}
-            className="btn-modern btn-sheen hidden sm:inline-flex items-center justify-center px-6 py-2.5 text-xs font-semibold uppercase tracking-[0.14em] text-white bg-[#A07850] hover:bg-[#85613E] rounded-full whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#A07850]"
-          >
-            Plan a Visit
-          </button>
+            size="sm"
+            label="Plan a Visit"
+            className="hidden sm:inline-flex"
+            rimClassName={
+              solidBar
+                ? 'bg-gradient-to-r from-[#8CA6FA] via-[#FFFFFF] to-[#A49FF9]'
+                : 'bg-gradient-to-r from-[#8E6C47] via-[#E8CCA7] to-[#7A5938]'
+            }
+            coreClassName={
+              solidBar
+                ? 'bg-gradient-to-b from-[#E2EAFF] to-[#C0D3FF]'
+                : 'bg-gradient-to-b from-[#6F5236]/95 to-[#3D2B1B]/95 backdrop-blur-md'
+            }
+            buttonClassName={
+              solidBar
+                ? 'text-[#16204E] hover:text-[#0C1336] [&>span]:drop-shadow-none focus-visible:ring-[#5B70FB]'
+                : 'text-[#FFFBF4] hover:text-white focus-visible:ring-[#D8B48A]'
+            }
+          />
 
           <button
             type="button"
             onClick={() => setMobileOpen((prev) => !prev)}
             aria-expanded={mobileOpen}
             aria-label={mobileOpen ? 'Close navigation menu' : 'Open navigation menu'}
-            className={`md:hidden inline-flex items-center justify-center w-11 h-11 rounded-xl transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#A07850] ${
+            className={`md:hidden inline-flex items-center justify-center w-11 h-11 rounded-xl transition-colors focus-visible:outline-none focus-visible:ring-2 ${
               solidBar
-                ? 'text-[#231F1D] hover:text-[#85613E] hover:bg-[#F7F5F1]'
-                : 'text-white hover:text-[#E5C9A8] hover:bg-white/10'
+                ? 'text-[#1A1D2E] hover:text-[#4A5CE2] hover:bg-[#5B70FB]/10 focus-visible:ring-[#5B70FB]'
+                : 'text-white hover:text-[#E5C9A8] hover:bg-white/10 focus-visible:ring-[#A07850]'
             }`}
           >
             {mobileOpen ? <X className="w-6 h-6" /> : <Menu className="w-6 h-6" />}
@@ -574,16 +464,15 @@ export const Navbar: React.FC<NavbarProps> = ({
           </nav>
 
           <div className="pt-2">
-            <button
-              type="button"
+            <LiquidMetalButton
               onClick={() => {
                 setMobileOpen(false);
                 onPlanVisit();
               }}
-              className="btn-modern btn-sheen w-full py-3 px-6 text-xs font-semibold uppercase tracking-[0.14em] text-white bg-[#A07850] hover:bg-[#85613E] rounded-full cursor-pointer"
-            >
-              Plan a Visit
-            </button>
+              size="md"
+              label="Plan a Visit"
+              className="w-full"
+            />
           </div>
         </div>
       )}

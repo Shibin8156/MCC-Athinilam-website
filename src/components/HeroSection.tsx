@@ -2,7 +2,7 @@ import React from 'react';
 import { ArrowRight, BookOpen, Clock, Phone, Play } from 'lucide-react';
 import { ChurchConfig } from '../types/church';
 import { CHURCH_IMAGES } from '../data/defaultChurch';
-import { SectionCurveDivider } from './ModernOrnaments';
+import { LiquidMetalButton } from './ui/liquid-metal-button';
 
 interface HeroSectionProps {
   church: ChurchConfig;
@@ -19,9 +19,9 @@ export const HeroSection: React.FC<HeroSectionProps> = ({
   const sundaySchool = church.services[1]?.time || '11:45 AM – 12:30 PM';
 
   return (
-    <section id="top" className="relative bg-white">
+    <section id="top" className="relative bg-transparent">
       {/* Full-bleed Church Hero Stage */}
-      <div className="relative bg-[#1B1510] min-h-[590px] sm:min-h-[660px] lg:min-h-[740px] flex items-center overflow-hidden">
+      <div className="relative bg-[#1B1510] min-h-[590px] sm:min-h-[660px] lg:min-h-[740px] flex items-center overflow-hidden rounded-b-[2rem] lg:rounded-b-[2.75rem] shadow-lg">
         <img
           src={CHURCH_IMAGES.heroSanctuary}
           alt={`${church.churchName} worship hall with open Bible on wooden lectern`}
@@ -65,12 +65,6 @@ export const HeroSection: React.FC<HeroSectionProps> = ({
           </div>
         </div>
 
-        {/* Sculpted Architectural Arch Divider into Page Canvas */}
-        <SectionCurveDivider
-          fillClassName="text-white"
-          variant="arch"
-          className="absolute bottom-0 inset-x-0 z-10"
-        />
       </div>
 
       {/* Redesigned 3-Column Architectural Worship & Pastoral Bar */}
@@ -94,17 +88,12 @@ export const HeroSection: React.FC<HeroSectionProps> = ({
                 <p className="mt-0.5 font-serif text-xl sm:text-[22px] leading-snug text-[#231F1D] tabular-nums">
                   {sundayWorship}
                 </p>
-                <div className="mt-1.5 flex flex-wrap items-center gap-x-2.5 gap-y-1 text-xs text-[#6D635B]">
+                <div className="mt-2 flex flex-wrap items-center gap-x-2.5 gap-y-2 text-xs text-[#6D635B]">
                   <span>Malayalam Service</span>
-                  <span aria-hidden="true" className="text-[#C7B9A5]">·</span>
-                  <button
-                    type="button"
-                    onClick={onWatchOnline}
-                    className="inline-flex items-center gap-1 font-semibold text-[#85613E] hover:text-[#231F1D] transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#A07850] rounded-sm"
-                  >
+                  <LiquidMetalButton size="xs" onClick={onWatchOnline}>
                     <Play className="w-3 h-3 fill-current" aria-hidden="true" />
                     <span>Watch Live</span>
-                  </button>
+                  </LiquidMetalButton>
                 </div>
               </div>
             </div>
@@ -121,16 +110,12 @@ export const HeroSection: React.FC<HeroSectionProps> = ({
                 <p className="mt-0.5 font-serif text-xl sm:text-[22px] leading-snug text-[#231F1D] tabular-nums">
                   {sundaySchool}
                 </p>
-                <div className="mt-1.5 flex flex-wrap items-center gap-x-2.5 gap-y-1 text-xs text-[#6D635B]">
+                <div className="mt-2 flex flex-wrap items-center gap-x-2.5 gap-y-2 text-xs text-[#6D635B]">
                   <span>Children &amp; Youth</span>
-                  <span aria-hidden="true" className="text-[#C7B9A5]">·</span>
-                  <a
-                    href="#services"
-                    className="inline-flex items-center gap-1 font-semibold text-[#85613E] hover:text-[#231F1D] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#A07850] rounded-sm"
-                  >
+                  <LiquidMetalButton size="xs" href="#services">
                     <span>All Meetings</span>
                     <ArrowRight className="w-3 h-3" aria-hidden="true" />
-                  </a>
+                  </LiquidMetalButton>
                 </div>
               </div>
             </div>
@@ -147,22 +132,17 @@ export const HeroSection: React.FC<HeroSectionProps> = ({
                 <p className="mt-0.5 font-serif text-xl sm:text-[22px] leading-snug text-[#231F1D]">
                   Pr. Jose CM
                 </p>
-                <div className="mt-1.5 flex flex-wrap items-center gap-x-2.5 gap-y-1 text-xs text-[#6D635B]">
+                <div className="mt-2 flex flex-wrap items-center gap-x-2.5 gap-y-2 text-xs text-[#6D635B]">
                   <a
                     href={`tel:${church.phone.replace(/\s+/g, '')}`}
                     className="tabular-nums hover:text-[#231F1D] transition-colors"
                   >
                     {church.phone}
                   </a>
-                  <span aria-hidden="true" className="text-[#C7B9A5]">·</span>
-                  <button
-                    type="button"
-                    onClick={onPlanVisit}
-                    className="inline-flex items-center gap-1 font-semibold text-[#85613E] hover:text-[#231F1D] transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#A07850] rounded-sm"
-                  >
+                  <LiquidMetalButton size="xs" onClick={onPlanVisit}>
                     <span>Plan a Visit</span>
                     <ArrowRight className="w-3 h-3" aria-hidden="true" />
-                  </button>
+                  </LiquidMetalButton>
                 </div>
               </div>
             </div>

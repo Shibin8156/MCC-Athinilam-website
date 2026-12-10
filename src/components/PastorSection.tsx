@@ -2,6 +2,7 @@ import React from 'react';
 import { ArrowRight, Phone, Mail, MessageCircle } from 'lucide-react';
 import { ClergyMember } from '../types/church';
 import { buildWhatsAppUrl } from '../utils/churchLogic';
+import { LiquidMetalButton } from './ui/liquid-metal-button';
 
 interface PastorSectionProps {
   pastor: ClergyMember;
@@ -21,7 +22,7 @@ export const PastorSection: React.FC<PastorSectionProps> = ({
   onRequestPrayer,
 }) => {
   return (
-    <section id="pastor" className="relative scroll-mt-20 bg-white pt-16 lg:pt-20 pb-16 lg:pb-20 border-b border-[#EFEAE2] overflow-hidden">
+    <section id="pastor" className="relative scroll-mt-20 bg-transparent pt-16 lg:pt-20 pb-16 lg:pb-20 border-b border-[#1A1D2E]/10 overflow-hidden">
       <div className="max-w-6xl mx-auto px-6 lg:px-10">
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 lg:gap-16 items-center">
           {/* Pastor Portrait with Modern Curved Bronze Backdrop */}
@@ -50,21 +51,21 @@ export const PastorSection: React.FC<PastorSectionProps> = ({
 
           {/* Pastoral Leadership Copy & Contact */}
           <div className="lg:col-span-7 text-center lg:text-left">
-            <p className="text-xs uppercase tracking-[0.18em] text-[#85613E] font-medium mb-2">
+            <p className="text-xs uppercase tracking-[0.18em] text-[#6B4C2E] font-semibold mb-2">
               Pastoral Leadership · Est. {foundedYear}
             </p>
-            <h2 className="font-serif text-3xl sm:text-4xl lg:text-[42px] leading-[1.15] font-normal text-[#231F1D]">
+            <h2 className="font-serif text-3xl sm:text-4xl lg:text-[42px] leading-[1.15] font-normal text-[#1A1D2E]">
               {pastor.name}
             </h2>
-            <p className="mt-1.5 text-sm font-medium text-[#6D635B]">
+            <p className="mt-1.5 text-sm font-medium text-[#2E3446]">
               {pastor.role} · {churchName}
             </p>
 
-            <p className="mt-5 text-[15px] sm:text-base leading-relaxed text-[#4A433E] max-w-2xl mx-auto lg:mx-0">
+            <p className="mt-5 text-[15px] sm:text-base leading-relaxed text-[#252A3D] max-w-2xl mx-auto lg:mx-0">
               {pastor.bio}
             </p>
 
-            <p className="mt-3 text-sm leading-relaxed text-[#6D635B] max-w-2xl mx-auto lg:mx-0">
+            <p className="mt-3 text-sm leading-relaxed text-[#32384F] max-w-2xl mx-auto lg:mx-0">
               Leading Sunday Worship Service, Wednesday Cottage Meetings, and Friday Fasting Prayer across our church family.
             </p>
 
@@ -93,41 +94,34 @@ export const PastorSection: React.FC<PastorSectionProps> = ({
             </div>
 
             <div className="mt-7 flex flex-wrap items-center justify-center lg:justify-start gap-3">
-              <button
-                type="button"
-                onClick={onRequestPrayer}
-                className="btn-modern btn-sheen group inline-flex items-center gap-2 px-7 py-2.5 text-xs font-semibold uppercase tracking-[0.15em] text-white bg-[#A07850] hover:bg-[#85613E] rounded-full whitespace-nowrap cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#A07850]"
-              >
+              <LiquidMetalButton onClick={onRequestPrayer}>
                 <span>Request Prayer</span>
                 <ArrowRight
-                  className="w-3.5 h-3.5 transition-transform duration-200 group-hover:translate-x-0.5"
+                  className="w-3.5 h-3.5 transition-transform duration-200 group-hover/lm:translate-x-0.5"
                   aria-hidden="true"
                 />
-              </button>
-              <button
-                type="button"
-                onClick={onPlanVisit}
-                className="btn-modern group inline-flex items-center gap-2 px-7 py-2.5 text-xs font-semibold uppercase tracking-[0.15em] text-[#231F1D] bg-white border border-[#A07850] hover:bg-[#A07850] hover:text-white rounded-full whitespace-nowrap cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#A07850]"
-              >
+              </LiquidMetalButton>
+
+              <LiquidMetalButton onClick={onPlanVisit}>
                 <span>Plan a Visit</span>
                 <ArrowRight
-                  className="w-3.5 h-3.5 transition-transform duration-200 group-hover:translate-x-0.5"
+                  className="w-3.5 h-3.5 transition-transform duration-200 group-hover/lm:translate-x-0.5"
                   aria-hidden="true"
                 />
-              </button>
+              </LiquidMetalButton>
+
               {phones[0] && (
-                <a
+                <LiquidMetalButton
                   href={buildWhatsAppUrl(
                     phones[0],
                     `Praise the Lord ${pastor.name}! I would like to connect with ${churchName}.`
                   )}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="btn-modern inline-flex items-center gap-2 px-6 py-2.5 text-xs font-semibold uppercase tracking-[0.14em] text-[#231F1D] bg-[#F7F3EC] border border-[#DFD2C0] hover:border-[#A07850] hover:text-[#85613E] rounded-full whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#A07850]"
                 >
-                  <MessageCircle className="w-3.5 h-3.5 text-[#85613E]" aria-hidden="true" />
+                  <MessageCircle className="w-3.5 h-3.5 text-[#D8B48A]" aria-hidden="true" />
                   <span>WhatsApp Pastor</span>
-                </a>
+                </LiquidMetalButton>
               )}
             </div>
           </div>

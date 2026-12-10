@@ -23,6 +23,7 @@ import {
 } from '../utils/churchLogic';
 import { ChurchCrest } from './ChurchCrest';
 import { submitNewsletterSubscription } from '../services/churchService';
+import { LiquidMetalButton } from './ui/liquid-metal-button';
 
 interface NewsletterFooterProps {
   church: ChurchConfig;
@@ -116,7 +117,7 @@ export const NewsletterFooter: React.FC<NewsletterFooterProps> = ({
   };
 
   return (
-    <footer className="bg-gradient-to-b from-[#F7F5F1] via-[#F4F5F0] to-[#F4F5F0] text-[#1A1E1C]">
+    <footer className="relative z-10 bg-transparent text-[#1A1E1C] border-t border-[#1A1D2E]/10">
       <div className="max-w-7xl mx-auto px-6 lg:px-10 pt-12 lg:pt-14 pb-7">
         {/* Top Dual Action Cards (Visit + Newsletter) */}
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
@@ -137,24 +138,19 @@ export const NewsletterFooter: React.FC<NewsletterFooterProps> = ({
               </p>
 
               <div className="mt-7 flex flex-wrap items-center gap-3">
-                <button
-                  type="button"
-                  onClick={onOpenVisit}
-                  className="btn-modern inline-flex items-center gap-2 px-6 py-3 rounded-full bg-[#A8432A] hover:bg-[#8E3620] text-white text-sm font-semibold whitespace-nowrap cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white"
-                >
+                <LiquidMetalButton onClick={onOpenVisit}>
                   <span>{isMl ? 'സന്ദർശനം പ്ലാൻ ചെയ്യുക' : 'Plan a visit'}</span>
                   <ArrowRight className="w-4 h-4" aria-hidden="true" />
-                </button>
+                </LiquidMetalButton>
 
-                <a
+                <LiquidMetalButton
                   href={directMapsUrl}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="btn-modern inline-flex items-center gap-2 px-6 py-3 rounded-full border border-white/25 hover:border-white/55 hover:bg-white/10 text-white text-sm font-semibold whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white"
                 >
                   <span>{isMl ? 'മാപ്പിൽ തുറക്കുക' : 'Open in Maps'}</span>
                   <ArrowUpRight className="w-4 h-4" aria-hidden="true" />
-                </a>
+                </LiquidMetalButton>
               </div>
             </div>
 
@@ -265,19 +261,20 @@ export const NewsletterFooter: React.FC<NewsletterFooterProps> = ({
                       aria-describedby={error ? 'newsletter-error' : undefined}
                       className="flex-1 min-w-0 px-4 py-3 text-sm bg-white text-[#1A1E1C] placeholder:text-[#7C847E] rounded-xl border border-[#D4D8D2] focus:outline-none focus:ring-2 focus:ring-[#10322A]/25 focus:border-[#10322A]"
                     />
-                    <button
+                    <LiquidMetalButton
                       type="submit"
                       disabled={submitting}
-                      className="btn-modern px-6 py-3 text-sm font-semibold text-white bg-[#A8432A] hover:bg-[#8E3620] disabled:opacity-60 rounded-xl whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#10322A]"
                     >
-                      {submitting
-                        ? isMl
-                          ? 'അയയ്ക്കുന്നു...'
-                          : 'Sending...'
-                        : isMl
-                        ? 'സബ്സ്ക്രൈബ്'
-                        : 'Subscribe'}
-                    </button>
+                      <span>
+                        {submitting
+                          ? isMl
+                            ? 'അയയ്ക്കുന്നു...'
+                            : 'Sending...'
+                          : isMl
+                          ? 'സബ്സ്ക്രൈബ്'
+                          : 'Subscribe'}
+                      </span>
+                    </LiquidMetalButton>
                   </div>
 
                   {error && (
@@ -317,41 +314,40 @@ export const NewsletterFooter: React.FC<NewsletterFooterProps> = ({
               </p>
             </div>
 
-            <p className="mt-3 text-xs font-medium text-[#2A5349]">
+            <p className="mt-3 text-xs font-semibold text-[#10322A]">
               {church.malayalamName}
             </p>
-            <p className="mt-1 text-xs text-[#6B726D]">
+            <p className="mt-1 text-xs font-medium text-[#2E3446]">
               {church.denomination}
             </p>
 
             <div className="mt-5 flex flex-wrap items-center gap-2.5">
-              <button
-                type="button"
+              <LiquidMetalButton
+                size="sm"
                 onClick={() => setFinderOpen(true)}
-                className="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl border border-[#D4D6CF] bg-white/80 hover:bg-white hover:border-[#10322A]/45 text-xs font-medium text-[#242926] transition-colors cursor-pointer whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#10322A]"
               >
-                <Search className="w-3.5 h-3.5 text-[#49524D]" aria-hidden="true" />
+                <Search className="w-3.5 h-3.5 text-[#D8B48A]" aria-hidden="true" />
                 <span>{isMl ? 'വിവരങ്ങൾ തിരയുക' : 'Find information'}</span>
-              </button>
+              </LiquidMetalButton>
 
-              <button
-                type="button"
+              <LiquidMetalButton
+                size="sm"
                 onClick={() => setLanguageMode((prev) => (prev === 'en' ? 'ml' : 'en'))}
                 aria-pressed={isMl}
-                className="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl border border-[#D4D6CF] bg-white/80 hover:bg-white hover:border-[#10322A]/45 text-xs font-medium text-[#242926] transition-colors cursor-pointer whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#10322A]"
+                buttonClassName={isMl ? undefined : 'tracking-normal normal-case'}
               >
-                <Globe className="w-3.5 h-3.5 text-[#49524D]" aria-hidden="true" />
+                <Globe className="w-3.5 h-3.5 text-[#D8B48A]" aria-hidden="true" />
                 <span>{isMl ? 'English' : 'മലയാളം'}</span>
-              </button>
+              </LiquidMetalButton>
             </div>
           </div>
 
           {/* Column 2: Contact Info */}
           <div className="md:col-span-4">
-            <h3 className="text-[11px] font-sans font-bold uppercase tracking-[0.14em] text-[#5B625D] mb-3">
+            <h3 className="text-[11px] font-sans font-bold uppercase tracking-[0.14em] text-[#2B3144] mb-3">
               {isMl ? 'ബന്ധപ്പെടുക' : 'CONTACT'}
             </h3>
-            <p className="text-sm text-[#4F5752] leading-relaxed mb-4 max-w-xs">
+            <p className="text-sm text-[#262B3C] leading-relaxed mb-4 max-w-xs">
               {isMl
                 ? 'സന്ദർശനം, ആരാധനാ യോഗങ്ങൾ, പ്രാർത്ഥനാ ആവശ്യങ്ങൾ എന്നിവയ്ക്കായി വിളിക്കുകയോ ഇമെയിൽ ചെയ്യുകയോ ചെയ്യാം.'
                 : 'Call or email the church with questions about visiting, meetings, or prayer.'}
@@ -362,7 +358,7 @@ export const NewsletterFooter: React.FC<NewsletterFooterProps> = ({
                   href={`tel:${church.phone.replace(/[^\d+]/g, '')}`}
                   className="inline-flex items-center gap-2.5 hover:text-[#10322A] transition-colors"
                 >
-                  <Phone className="w-4 h-4 text-[#2A5349] shrink-0" aria-hidden="true" />
+                  <Phone className="w-4 h-4 text-[#10322A] shrink-0" aria-hidden="true" />
                   <span>{church.phone}</span>
                 </a>
               </div>
@@ -372,7 +368,7 @@ export const NewsletterFooter: React.FC<NewsletterFooterProps> = ({
                     href={`tel:${church.secondaryPhone.replace(/[^\d+]/g, '')}`}
                     className="inline-flex items-center gap-2.5 hover:text-[#10322A] transition-colors"
                   >
-                    <Phone className="w-4 h-4 text-[#2A5349] shrink-0" aria-hidden="true" />
+                    <Phone className="w-4 h-4 text-[#10322A] shrink-0" aria-hidden="true" />
                     <span>{church.secondaryPhone}</span>
                   </a>
                 </div>
@@ -382,7 +378,7 @@ export const NewsletterFooter: React.FC<NewsletterFooterProps> = ({
                   href={`mailto:${church.email}`}
                   className="inline-flex items-center gap-2.5 hover:text-[#10322A] transition-colors break-all"
                 >
-                  <Mail className="w-4 h-4 text-[#2A5349] shrink-0" aria-hidden="true" />
+                  <Mail className="w-4 h-4 text-[#10322A] shrink-0" aria-hidden="true" />
                   <span>{church.email}</span>
                 </a>
               </div>
@@ -391,12 +387,12 @@ export const NewsletterFooter: React.FC<NewsletterFooterProps> = ({
 
           {/* Column 3: Church Pages (2-Column Grid) */}
           <div className="md:col-span-4">
-            <h3 className="text-[11px] font-sans font-bold uppercase tracking-[0.14em] text-[#5B625D] mb-3">
+            <h3 className="text-[11px] font-sans font-bold uppercase tracking-[0.14em] text-[#2B3144] mb-3">
               {isMl ? 'സഭാ പേജുകൾ' : 'CHURCH PAGES'}
             </h3>
             <nav
               aria-label="Footer church pages"
-              className="grid grid-cols-2 gap-x-8 gap-y-2.5 text-sm text-[#3F4742]"
+              className="grid grid-cols-2 gap-x-8 gap-y-2.5 text-sm font-medium text-[#1F2433]"
             >
               <button
                 type="button"
@@ -492,7 +488,7 @@ export const NewsletterFooter: React.FC<NewsletterFooterProps> = ({
         </div>
 
         {/* Bottom Copyright & Utility Strip */}
-        <div className="pt-6 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-[#656C67]">
+        <div className="pt-6 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs font-medium text-[#2A2F42]">
           <p>
             © {new Date().getFullYear()} {church.churchName} · Est. {church.foundedYear}
           </p>
@@ -502,7 +498,7 @@ export const NewsletterFooter: React.FC<NewsletterFooterProps> = ({
               onClick={onOpenGiving}
               className="inline-flex items-center gap-1.5 hover:text-[#10322A] transition-colors cursor-pointer whitespace-nowrap"
             >
-              <HeartHandshake className="w-3.5 h-3.5 text-[#5B625D]" aria-hidden="true" />
+              <HeartHandshake className="w-3.5 h-3.5 text-[#2A2F42]" aria-hidden="true" />
               <span>{isMl ? 'ദശാംശവും സ്തോത്രകാഴ്ചയും' : 'Tithes & offerings'}</span>
             </button>
             <button
@@ -510,7 +506,7 @@ export const NewsletterFooter: React.FC<NewsletterFooterProps> = ({
               onClick={onOpenCustomize}
               className="inline-flex items-center gap-1.5 hover:text-[#10322A] transition-colors cursor-pointer whitespace-nowrap"
             >
-              <SlidersHorizontal className="w-3.5 h-3.5 text-[#5B625D]" aria-hidden="true" />
+              <SlidersHorizontal className="w-3.5 h-3.5 text-[#2A2F42]" aria-hidden="true" />
               <span>{isMl ? 'സഭാ അഡ്മിൻ' : 'Church admin'}</span>
             </button>
           </div>

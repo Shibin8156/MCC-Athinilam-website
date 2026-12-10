@@ -25,6 +25,8 @@ import {
   MCC_DIRECTIONS_MAPS_URL,
   resolveChurchMapsUrl,
 } from '../utils/churchLogic';
+import { LiquidMetalButton } from './ui/liquid-metal-button';
+import { PENTECOSTAL_BELIEFS } from './FullSectionViews';
 
 export type InfoModalMode =
   | { kind: 'about'; tab?: 'history' | 'beliefs' }
@@ -45,38 +47,6 @@ interface MediaModalProps {
   onNavigateSection?: (hash: string) => void;
 }
 
-const PENTECOSTAL_BELIEFS = [
-  {
-    title: 'Christ Crucified & Risen',
-    ref: '1 Corinthians 1:23–24',
-    body: 'We proclaim Jesus Christ, eternal Son of God, crucified for our sins, bodily risen from the dead, and returning in glory as Lord and Savior.',
-  },
-  {
-    title: 'Authority of Holy Scripture',
-    ref: '2 Timothy 3:16',
-    body: 'We believe the 66 books of the Old and New Testaments are the inspired, infallible Word of God—our supreme guide for faith, holiness, and family life.',
-  },
-  {
-    title: 'Salvation by Grace Through Faith',
-    ref: 'Ephesians 2:8–9',
-    body: 'Repentance toward God and faith in the Lord Jesus Christ bring new birth, forgiveness, and eternal life by God’s grace alone.',
-  },
-  {
-    title: 'Baptism in the Holy Spirit & Worship',
-    ref: 'Acts 2:4 · John 4:24',
-    body: 'As a Pentecostal fellowship, we embrace Spirit-led worship, spiritual gifts, earnest intercession, and holy living empowered by the Holy Spirit.',
-  },
-  {
-    title: 'Water Baptism & Breaking of Bread',
-    ref: 'Matthew 28:19 · 1 Corinthians 11:24–26',
-    body: 'We observe believer’s baptism by immersion in the name of the Father, Son, and Holy Spirit, and gather regularly around the Lord’s Table.',
-  },
-  {
-    title: 'Fellowship, Prayer & Mission',
-    ref: 'Acts 2:42 · Matthew 28:19–20',
-    body: 'We are committed to praying together in church, cottage homes, and fasting gatherings while sharing the Gospel in Athinilam and beyond.',
-  },
-];
 
 export const MediaModal: React.FC<MediaModalProps> = ({
   mode,
@@ -255,23 +225,19 @@ export const MediaModal: React.FC<MediaModalProps> = ({
                   </div>
 
                   <div className="pt-2 flex flex-wrap justify-end gap-3">
-                    <button
-                      type="button"
+                    <LiquidMetalButton
+                      size="sm"
                       onClick={() => setAboutTab('beliefs')}
-                      className="px-6 py-2.5 text-xs font-semibold uppercase tracking-[0.14em] text-[#231F1D] border border-[#C7B9A5] hover:border-[#A07850] rounded-full cursor-pointer"
-                    >
-                      Read What We Believe
-                    </button>
-                    <button
-                      type="button"
+                      label="Read What We Believe"
+                    />
+                    <LiquidMetalButton
+                      size="sm"
                       onClick={() => {
                         onClose();
                         onPlanVisit();
                       }}
-                      className="px-6 py-2.5 text-xs font-semibold uppercase tracking-[0.14em] text-white bg-[#A07850] hover:bg-[#85613E] rounded-full cursor-pointer"
-                    >
-                      Plan a Sunday Visit
-                    </button>
+                      label="Plan a Sunday Visit"
+                    />
                   </div>
                 </div>
               ) : (
@@ -308,23 +274,19 @@ export const MediaModal: React.FC<MediaModalProps> = ({
                   </div>
 
                   <div className="pt-2 flex flex-wrap justify-end gap-3">
-                    <button
-                      type="button"
+                    <LiquidMetalButton
+                      size="sm"
                       onClick={() => setAboutTab('history')}
-                      className="px-6 py-2.5 text-xs font-semibold uppercase tracking-[0.14em] text-[#231F1D] border border-[#C7B9A5] hover:border-[#A07850] rounded-full cursor-pointer"
-                    >
-                      View Our History
-                    </button>
-                    <button
-                      type="button"
+                      label="View Our History"
+                    />
+                    <LiquidMetalButton
+                      size="sm"
                       onClick={() => {
                         onClose();
                         onPlanVisit();
                       }}
-                      className="px-6 py-2.5 text-xs font-semibold uppercase tracking-[0.14em] text-white bg-[#A07850] hover:bg-[#85613E] rounded-full cursor-pointer"
-                    >
-                      Plan a Sunday Visit
-                    </button>
+                      label="Plan a Sunday Visit"
+                    />
                   </div>
                 </div>
               )}
@@ -347,17 +309,16 @@ export const MediaModal: React.FC<MediaModalProps> = ({
                   </p>
                 </div>
                 {onRequestPrayer && (
-                  <button
-                    type="button"
+                  <LiquidMetalButton
+                    size="sm"
                     onClick={() => {
                       onClose();
                       onRequestPrayer();
                     }}
-                    className="btn-modern inline-flex items-center gap-2 px-5 py-2.5 text-xs font-semibold uppercase tracking-[0.13em] text-white bg-[#A07850] hover:bg-[#85613E] rounded-full whitespace-nowrap shrink-0 cursor-pointer"
                   >
-                    <HeartHandshake className="w-4 h-4" aria-hidden="true" />
+                    <HeartHandshake className="w-4 h-4 text-[#D8B48A]" aria-hidden="true" />
                     <span>Request Prayer</span>
-                  </button>
+                  </LiquidMetalButton>
                 )}
               </div>
 
@@ -427,16 +388,14 @@ export const MediaModal: React.FC<MediaModalProps> = ({
                   <span>Jump to Weekly Schedule Section</span>
                   <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
                 </a>
-                <button
-                  type="button"
+                <LiquidMetalButton
+                  size="sm"
                   onClick={() => {
                     onClose();
                     onPlanVisit();
                   }}
-                  className="px-6 py-2.5 text-xs font-semibold uppercase tracking-[0.14em] text-white bg-[#231F1D] hover:bg-[#3A322C] rounded-full cursor-pointer"
-                >
-                  Plan a Visit
-                </button>
+                  label="Plan a Visit"
+                />
               </div>
             </div>
           )}
@@ -543,17 +502,16 @@ export const MediaModal: React.FC<MediaModalProps> = ({
                         </p>
                       </div>
 
-                      <button
-                        type="button"
+                      <LiquidMetalButton
+                        size="sm"
+                        className="w-full"
                         onClick={() => {
                           setActiveResource(res);
                           setIsPlaying(true);
                           setProgress(12);
                         }}
-                        className="w-full py-2 px-4 text-xs font-semibold uppercase tracking-[0.12em] text-[#231F1D] border border-[#A07850] hover:bg-[#A07850] hover:text-white rounded-full cursor-pointer transition-colors"
-                      >
-                        {selected && isPlaying ? 'Playing Now' : res.playlistLabel}
-                      </button>
+                        label={selected && isPlaying ? 'Playing Now' : res.playlistLabel}
+                      />
                     </article>
                   );
                 })}
@@ -575,18 +533,18 @@ export const MediaModal: React.FC<MediaModalProps> = ({
                   <span>View Popular Resources Section</span>
                   <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
                 </a>
-                <a
+                <LiquidMetalButton
+                  size="sm"
                   href={buildWhatsAppUrl(
                     church.phone,
                     `Praise the Lord! Could you share the latest Sunday sermon link for ${church.shortName || church.churchName}?`
                   )}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="inline-flex items-center gap-2 px-5 py-2 text-xs font-semibold uppercase tracking-[0.13em] text-white bg-[#231F1D] hover:bg-[#3A322C] rounded-full"
                 >
                   <span>Request Sermon Link on WhatsApp</span>
                   <ExternalLink className="w-3.5 h-3.5" aria-hidden="true" />
-                </a>
+                </LiquidMetalButton>
               </div>
             </div>
           )}
@@ -623,13 +581,14 @@ export const MediaModal: React.FC<MediaModalProps> = ({
                         </p>
                       </div>
                     </div>
-                    <a
+                    <LiquidMetalButton
+                      size="sm"
                       href={`mailto:${member.email}`}
-                      className="inline-flex items-center gap-2 px-4 py-2 text-xs font-semibold uppercase tracking-[0.1em] text-[#231F1D] border border-[#D4C9BA] hover:border-[#A07850] rounded-full shrink-0 self-start"
+                      className="self-start"
                     >
-                      <Mail className="w-3.5 h-3.5" aria-hidden="true" />
+                      <Mail className="w-3.5 h-3.5 text-[#D8B48A]" aria-hidden="true" />
                       <span>Email</span>
-                    </a>
+                    </LiquidMetalButton>
                   </div>
                 ))}
               </div>
@@ -711,45 +670,44 @@ export const MediaModal: React.FC<MediaModalProps> = ({
                 </div>
 
                 <div className="flex flex-wrap items-center gap-3">
-                  <a
+                  <LiquidMetalButton
+                    size="sm"
                     href={directMapsUrl}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="inline-flex items-center gap-2 px-5 py-2.5 text-xs font-semibold uppercase tracking-[0.13em] text-white bg-[#A07850] hover:bg-[#85613E] rounded-full transition-colors"
                   >
-                    <MapPin className="w-3.5 h-3.5" aria-hidden="true" />
+                    <MapPin className="w-3.5 h-3.5 text-[#D8B48A]" aria-hidden="true" />
                     <span>Open in Google Maps</span>
                     <ExternalLink className="w-3 h-3" aria-hidden="true" />
-                  </a>
+                  </LiquidMetalButton>
 
-                  <a
+                  <LiquidMetalButton
+                    size="sm"
                     href={MCC_DIRECTIONS_MAPS_URL}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="inline-flex items-center gap-2 px-5 py-2.5 text-xs font-semibold uppercase tracking-[0.13em] text-[#231F1D] border border-[#C7B9A5] hover:border-[#A07850] rounded-full transition-colors"
                   >
-                    <Navigation className="w-3.5 h-3.5 text-[#85613E]" aria-hidden="true" />
+                    <Navigation className="w-3.5 h-3.5 text-[#D8B48A]" aria-hidden="true" />
                     <span>Get Directions</span>
                     <ExternalLink className="w-3 h-3" aria-hidden="true" />
-                  </a>
+                  </LiquidMetalButton>
 
-                  <button
-                    type="button"
+                  <LiquidMetalButton
+                    size="sm"
                     onClick={handleCopyMapLink}
-                    className="inline-flex items-center gap-2 px-4 py-2.5 text-xs font-semibold uppercase tracking-[0.12em] text-[#4A433E] bg-[#F7F5F1] hover:bg-[#EDE8DF] border border-[#E5DFD6] rounded-full transition-colors cursor-pointer"
                   >
                     {copiedMapLink ? (
                       <>
-                        <Check className="w-3.5 h-3.5 text-emerald-700" aria-hidden="true" />
-                        <span>Link Copied</span>
+                        <Check className="w-3.5 h-3.5 text-emerald-300" aria-hidden="true" />
+                        <span className="text-emerald-200">Link Copied</span>
                       </>
                     ) : (
                       <>
-                        <Copy className="w-3.5 h-3.5" aria-hidden="true" />
+                        <Copy className="w-3.5 h-3.5 text-[#D8B48A]" aria-hidden="true" />
                         <span>Copy Map Link</span>
                       </>
                     )}
-                  </button>
+                  </LiquidMetalButton>
                 </div>
 
                 <div className="p-3 bg-[#FAF8F4] border border-[#E5DFD6] rounded-xl text-xs text-[#4A433E] break-all select-all">

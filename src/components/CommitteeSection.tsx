@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { ArrowLeft, Calendar, Phone, Search, Users } from 'lucide-react';
 import { CommitteeMember } from '../types/church';
-import { SectionCurveDivider } from './ModernOrnaments';
+import { LiquidMetalButton } from './ui/liquid-metal-button';
 
 interface CommitteeSectionProps {
   committeeMembers: CommitteeMember[];
@@ -32,22 +32,20 @@ export const CommitteeSection: React.FC<CommitteeSectionProps> = ({
   return (
     <section
       id="committee"
-      className={`relative scroll-mt-20 bg-[#F7F5F1] overflow-hidden ${
+      className={`relative scroll-mt-20 bg-transparent overflow-hidden ${
         onBackHome
           ? 'pt-28 lg:pt-32 pb-20 lg:pb-24 min-h-[75vh]'
-          : 'pt-14 lg:pt-18 pb-24 lg:pb-32'
+          : 'pt-14 lg:pt-18 pb-20 lg:pb-24'
       }`}
     >
       <div className="max-w-6xl mx-auto px-6 lg:px-10">
         {onBackHome && (
-          <button
-            type="button"
-            onClick={onBackHome}
-            className="inline-flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.14em] text-[#85613E] hover:text-[#231F1D] mb-6 cursor-pointer transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#A07850] rounded-sm"
-          >
-            <ArrowLeft className="w-3.5 h-3.5" aria-hidden="true" />
-            <span>Back to Church Home</span>
-          </button>
+          <div className="mb-6">
+            <LiquidMetalButton size="sm" onClick={onBackHome}>
+              <ArrowLeft className="w-3.5 h-3.5" aria-hidden="true" />
+              <span>Back to Church Home</span>
+            </LiquidMetalButton>
+          </div>
         )}
 
         <div className="flex flex-col lg:flex-row lg:items-end lg:justify-between gap-4 mb-6">
@@ -102,13 +100,13 @@ export const CommitteeSection: React.FC<CommitteeSectionProps> = ({
             <p className="mt-1.5 text-sm text-[#6D635B]">
               Try searching by role (e.g., President, Secretary, Treasurer) or member name.
             </p>
-            <button
-              type="button"
-              onClick={() => setQuery('')}
-              className="btn-modern mt-4 px-5 py-2 text-xs font-semibold uppercase tracking-[0.12em] text-[#231F1D] bg-[#FAF7F2] border border-[#D4C9BA] hover:border-[#A07850] rounded-full cursor-pointer"
-            >
-              Clear Search
-            </button>
+            <div className="mt-4">
+              <LiquidMetalButton
+                size="sm"
+                onClick={() => setQuery('')}
+                label="Clear Search"
+              />
+            </div>
           </div>
         ) : (
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
@@ -174,14 +172,6 @@ export const CommitteeSection: React.FC<CommitteeSectionProps> = ({
           </div>
         )}
       </div>
-
-      {!onBackHome && (
-        <SectionCurveDivider
-          variant="arch"
-          fillClassName="text-white"
-          className="absolute bottom-0 inset-x-0 z-10"
-        />
-      )}
     </section>
   );
 };

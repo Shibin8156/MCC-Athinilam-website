@@ -29,6 +29,7 @@ import {
   submitPrayerRequest,
   submitVisitPlan,
 } from '../services/churchService';
+import { LiquidMetalButton } from './ui/liquid-metal-button';
 
 export type VisitModalTab = 'visit' | 'prayer' | 'giving';
 
@@ -329,13 +330,12 @@ export const VisitModal: React.FC<VisitModalProps> = ({
                       </button>
                     </div>
                   )}
-                  <button
-                    type="button"
-                    onClick={onClose}
-                    className="mt-4 px-7 py-2.5 text-xs font-semibold uppercase tracking-[0.14em] text-white bg-[#231F1D] hover:bg-[#3A332F] rounded-full cursor-pointer"
-                  >
-                    Done
-                  </button>
+                  <div className="mt-4 flex justify-center">
+                    <LiquidMetalButton
+                      onClick={onClose}
+                      label="Done"
+                    />
+                  </div>
                 </div>
               ) : (
                 <form onSubmit={handleVisitSubmit} noValidate className="space-y-4">
@@ -503,20 +503,17 @@ export const VisitModal: React.FC<VisitModalProps> = ({
                   )}
 
                   <div className="pt-2 flex justify-end gap-3">
-                    <button
-                      type="button"
+                    <LiquidMetalButton
+                      size="sm"
                       onClick={onClose}
-                      className="px-5 py-2.5 text-xs font-semibold uppercase tracking-[0.12em] text-[#6D635B] hover:text-[#231F1D] cursor-pointer"
-                    >
-                      Cancel
-                    </button>
-                    <button
+                      label="Cancel"
+                    />
+                    <LiquidMetalButton
                       type="submit"
+                      size="sm"
                       disabled={visitSubmitting}
-                      className="px-7 py-2.5 text-xs font-semibold uppercase tracking-[0.14em] text-white bg-[#A07850] hover:bg-[#85613E] disabled:opacity-60 rounded-full transition-colors cursor-pointer"
-                    >
-                      {visitSubmitting ? 'Sending...' : 'Confirm Visit'}
-                    </button>
+                      label={visitSubmitting ? 'Sending...' : 'Confirm Visit'}
+                    />
                   </div>
                 </form>
               )}
@@ -539,13 +536,12 @@ export const VisitModal: React.FC<VisitModalProps> = ({
                       ? `Saved confidentially and forwarded to ${church.email}.`
                       : `Saved confidentially in church records for Pr. Jose CM (${church.email}).`}
                   </p>
-                  <button
-                    type="button"
-                    onClick={onClose}
-                    className="mt-4 px-7 py-2.5 text-xs font-semibold uppercase tracking-[0.14em] text-white bg-[#231F1D] rounded-full cursor-pointer"
-                  >
-                    Close
-                  </button>
+                  <div className="mt-4 flex justify-center">
+                    <LiquidMetalButton
+                      onClick={onClose}
+                      label="Close"
+                    />
+                  </div>
                 </div>
               ) : (
                 <form onSubmit={handlePrayerSubmit} noValidate className="space-y-4">
@@ -641,20 +637,17 @@ export const VisitModal: React.FC<VisitModalProps> = ({
                   )}
 
                   <div className="pt-2 flex justify-end gap-3">
-                    <button
-                      type="button"
+                    <LiquidMetalButton
+                      size="sm"
                       onClick={onClose}
-                      className="px-5 py-2.5 text-xs font-semibold uppercase tracking-[0.12em] text-[#6D635B] cursor-pointer"
-                    >
-                      Cancel
-                    </button>
-                    <button
+                      label="Cancel"
+                    />
+                    <LiquidMetalButton
                       type="submit"
+                      size="sm"
                       disabled={prayerSubmitting}
-                      className="px-7 py-2.5 text-xs font-semibold uppercase tracking-[0.14em] text-white bg-[#A07850] hover:bg-[#85613E] disabled:opacity-60 rounded-full cursor-pointer"
-                    >
-                      {prayerSubmitting ? 'Submitting...' : 'Submit Request'}
-                    </button>
+                      label={prayerSubmitting ? 'Submitting...' : 'Submit Request'}
+                    />
                   </div>
                 </form>
               )}
@@ -879,13 +872,11 @@ export const VisitModal: React.FC<VisitModalProps> = ({
                 >
                   Planning to attend Sunday Worship?
                 </button>
-                <button
-                  type="button"
+                <LiquidMetalButton
+                  size="sm"
                   onClick={onClose}
-                  className="px-7 py-2.5 text-xs font-semibold uppercase tracking-[0.14em] text-white bg-[#231F1D] hover:bg-[#3A332F] rounded-full transition-colors cursor-pointer"
-                >
-                  Close
-                </button>
+                  label="Close"
+                />
               </div>
             </div>
           )}

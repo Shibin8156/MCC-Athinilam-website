@@ -10,6 +10,7 @@ import {
 import { ChurchConfig } from '../types/church';
 import { buildWhatsAppUrl } from '../utils/churchLogic';
 import { EditorialArchRule } from './ModernOrnaments';
+import { LiquidMetalButton } from './ui/liquid-metal-button';
 
 interface NoticeboardSectionProps {
   church: ChurchConfig;
@@ -41,11 +42,11 @@ export const NoticeboardSection: React.FC<NoticeboardSectionProps> = ({
   return (
     <section
       id="noticeboard"
-      className="relative scroll-mt-20 bg-white pt-14 lg:pt-18 pb-10 lg:pb-14 overflow-hidden"
+      className="relative scroll-mt-20 bg-transparent pt-14 lg:pt-18 pb-10 lg:pb-14 overflow-hidden"
     >
       <div className="max-w-6xl mx-auto px-6 lg:px-10">
         {/* Editorial Weekly Bible Verse Highlight */}
-        <div className="relative rounded-3xl bg-gradient-to-br from-[#FBF8F3] via-[#F7F2E9] to-[#F2E9DB] border border-[#E4D8C6] px-7 py-10 sm:px-12 sm:py-12 text-center shadow-xs overflow-hidden mb-12">
+        <div className="relative rounded-3xl bg-white/85 backdrop-blur-md border border-[#E4D8C6] px-7 py-10 sm:px-12 sm:py-12 text-center shadow-xs overflow-hidden mb-12">
           <div
             aria-hidden="true"
             className="pointer-events-none absolute top-0 inset-x-12 h-[1.5px] bg-gradient-to-r from-transparent via-[#A07850]/60 to-transparent"
@@ -87,7 +88,7 @@ export const NoticeboardSection: React.FC<NoticeboardSectionProps> = ({
 
         <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
           {/* Card 1: Wednesday Cottage Host */}
-          <article className="relative rounded-2xl bg-[#FCFBF8] border border-[#E5DDD0] p-6 flex flex-col justify-between card-modern overflow-hidden">
+          <article className="relative rounded-2xl bg-white/88 backdrop-blur-sm border border-[#E5DDD0] p-6 flex flex-col justify-between card-modern overflow-hidden">
             <div
               aria-hidden="true"
               className="pointer-events-none absolute top-0 inset-x-0 h-[1.5px] bg-gradient-to-r from-transparent via-[#A07850]/45 to-transparent"
@@ -106,21 +107,21 @@ export const NoticeboardSection: React.FC<NoticeboardSectionProps> = ({
             </div>
 
             <div className="mt-5 pt-4 border-t border-[#EFE9DF]">
-              <a
+              <LiquidMetalButton
+                size="sm"
                 href={whatsappHostUrl}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.12em] text-[#85613E] hover:text-[#231F1D] transition-colors"
               >
-                <MessageCircle className="w-3.5 h-3.5" aria-hidden="true" />
+                <MessageCircle className="w-3.5 h-3.5 text-[#D8B48A]" aria-hidden="true" />
                 <span>Ask for Host Address</span>
                 <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
-              </a>
+              </LiquidMetalButton>
             </div>
           </article>
 
           {/* Card 2: Weekly Announcements */}
-          <article className="relative rounded-2xl bg-[#FCFBF8] border border-[#E5DDD0] p-6 flex flex-col justify-between card-modern overflow-hidden">
+          <article className="relative rounded-2xl bg-white/88 backdrop-blur-sm border border-[#E5DDD0] p-6 flex flex-col justify-between card-modern overflow-hidden">
             <div
               aria-hidden="true"
               className="pointer-events-none absolute top-0 inset-x-0 h-[1.5px] bg-gradient-to-r from-transparent via-[#A07850]/45 to-transparent"
@@ -139,18 +140,15 @@ export const NoticeboardSection: React.FC<NoticeboardSectionProps> = ({
             </div>
 
             <div className="mt-5 pt-4 border-t border-[#EFE9DF]">
-              <a
-                href="#services"
-                className="inline-flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.12em] text-[#85613E] hover:text-[#231F1D] transition-colors"
-              >
+              <LiquidMetalButton size="sm" href="#services">
                 <span>View Full Schedule</span>
                 <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
-              </a>
+              </LiquidMetalButton>
             </div>
           </article>
 
           {/* Card 3: Prayer & Sunday Livestream */}
-          <article className="relative rounded-2xl bg-[#FCFBF8] border border-[#E5DDD0] p-6 flex flex-col justify-between card-modern overflow-hidden">
+          <article className="relative rounded-2xl bg-white/88 backdrop-blur-sm border border-[#E5DDD0] p-6 flex flex-col justify-between card-modern overflow-hidden">
             <div
               aria-hidden="true"
               className="pointer-events-none absolute top-0 inset-x-0 h-[1.5px] bg-gradient-to-r from-transparent via-[#A07850]/45 to-transparent"
@@ -168,22 +166,14 @@ export const NoticeboardSection: React.FC<NoticeboardSectionProps> = ({
               </p>
             </div>
 
-            <div className="mt-5 pt-4 border-t border-[#EFE9DF] flex flex-wrap items-center gap-4">
-              <button
-                type="button"
-                onClick={onRequestPrayer}
-                className="inline-flex items-center gap-1.5 text-xs font-semibold uppercase tracking-[0.12em] text-[#85613E] hover:text-[#231F1D] transition-colors cursor-pointer"
-              >
+            <div className="mt-5 pt-4 border-t border-[#EFE9DF] flex flex-wrap items-center gap-2.5">
+              <LiquidMetalButton size="sm" onClick={onRequestPrayer}>
                 <span>Request Prayer</span>
                 <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
-              </button>
-              <button
-                type="button"
-                onClick={onWatchOnline}
-                className="inline-flex items-center gap-1.5 text-xs font-semibold uppercase tracking-[0.12em] text-[#6D635B] hover:text-[#231F1D] transition-colors cursor-pointer"
-              >
+              </LiquidMetalButton>
+              <LiquidMetalButton size="sm" onClick={onWatchOnline}>
                 <span>Watch Stream</span>
-              </button>
+              </LiquidMetalButton>
             </div>
           </article>
         </div>
