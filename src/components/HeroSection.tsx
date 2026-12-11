@@ -1,20 +1,13 @@
 import React from 'react';
-import { ArrowRight, BookOpen, Clock, Phone, Play } from 'lucide-react';
+import { BookOpen, Clock, Phone } from 'lucide-react';
 import { ChurchConfig } from '../types/church';
 import { CHURCH_IMAGES } from '../data/defaultChurch';
-import { LiquidMetalButton } from './ui/liquid-metal-button';
 
 interface HeroSectionProps {
   church: ChurchConfig;
-  onPlanVisit: () => void;
-  onWatchOnline: () => void;
 }
 
-export const HeroSection: React.FC<HeroSectionProps> = ({
-  church,
-  onPlanVisit,
-  onWatchOnline,
-}) => {
+export const HeroSection: React.FC<HeroSectionProps> = ({ church }) => {
   const sundayWorship = church.services[0]?.time || '8:30 AM – 11:30 AM';
   const sundaySchool = church.services[1]?.time || '11:45 AM – 12:30 PM';
 
@@ -64,86 +57,84 @@ export const HeroSection: React.FC<HeroSectionProps> = ({
             </p>
           </div>
         </div>
-
       </div>
 
-      {/* Redesigned 3-Column Architectural Worship & Pastoral Bar */}
-      <div className="max-w-6xl mx-auto px-6 lg:px-10 -mt-8 sm:-mt-12 relative z-20">
-        <div className="relative overflow-hidden bg-[#FAF7F2]/98 backdrop-blur-md border border-[#E2D8C8] rounded-3xl shadow-[0_22px_50px_-24px_rgba(27,21,16,0.2)]">
+      {/* Redesigned Frosted Architectural Worship & Pastoral Strip */}
+      <div className="max-w-6xl mx-auto px-5 sm:px-6 lg:px-10 -mt-10 sm:-mt-14 relative z-20">
+        <div className="relative overflow-hidden rounded-[28px] bg-white/86 backdrop-blur-2xl border border-white/90 shadow-[0_24px_64px_-24px_rgba(61,78,198,0.24),0_8px_24px_-12px_rgba(26,29,46,0.08)]">
+          {/* Luminous Mesh Tint & Top Specular Hairline */}
           <div
             aria-hidden="true"
-            className="pointer-events-none absolute top-0 inset-x-10 h-[1.5px] bg-gradient-to-r from-transparent via-[#A07850]/65 to-transparent"
+            className="pointer-events-none absolute inset-0 bg-gradient-to-br from-[#EEF0FF]/70 via-white/45 to-[#F4ECFF]/70"
+          />
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute top-0 inset-x-10 h-[1.5px] bg-gradient-to-r from-transparent via-[#5B70FB]/55 to-transparent"
           />
 
-          <div className="grid grid-cols-1 md:grid-cols-3 divide-y md:divide-y-0 md:divide-x divide-[#E6DDD0]">
-            {/* Column 1: Sunday Malayalam Worship */}
-            <div className="px-6 py-5 sm:px-7 sm:py-6 flex items-start gap-4">
-              <div className="w-10 h-10 rounded-xl bg-white border border-[#E4DACB] text-[#85613E] flex items-center justify-center shrink-0 shadow-2xs mt-0.5">
-                <Clock className="w-4 h-4" aria-hidden="true" />
+          <div className="relative z-10 grid grid-cols-1 md:grid-cols-3 divide-y md:divide-y-0 md:divide-x divide-[#1D1D1F]/8">
+            {/* Column 1: Sunday Worship */}
+            <div className="px-6 py-5 sm:px-8 sm:py-6 flex items-center gap-4">
+              <div className="w-11 h-11 rounded-2xl bg-[#EEF1FF] border border-[#DCE1FA] text-[#3D4EC6] flex items-center justify-center shrink-0">
+                <Clock className="w-[18px] h-[18px]" aria-hidden="true" />
               </div>
               <div className="min-w-0">
-                <p className="text-[11px] uppercase tracking-[0.16em] font-semibold text-[#85613E]">
+                <p className="text-[11px] uppercase tracking-[0.16em] font-semibold text-[#3544B3]">
                   Sunday Worship
                 </p>
-                <p className="mt-0.5 font-serif text-xl sm:text-[22px] leading-snug text-[#231F1D] tabular-nums">
+                <p className="mt-0.5 font-display text-lg sm:text-[21px] font-semibold tracking-tight leading-snug text-[#1D1D1F] tabular-nums">
                   {sundayWorship}
                 </p>
-                <div className="mt-2 flex flex-wrap items-center gap-x-2.5 gap-y-2 text-xs text-[#6D635B]">
+                <p className="mt-1 text-xs text-[#424863]">
                   <span>Malayalam Service</span>
-                  <LiquidMetalButton size="xs" onClick={onWatchOnline}>
-                    <Play className="w-3 h-3 fill-current" aria-hidden="true" />
-                    <span>Watch Live</span>
-                  </LiquidMetalButton>
-                </div>
+                  <span aria-hidden="true" className="mx-1.5 text-[#8A92B2]">·</span>
+                  <span>Main Church</span>
+                </p>
               </div>
             </div>
 
             {/* Column 2: Sunday School */}
-            <div className="px-6 py-5 sm:px-7 sm:py-6 flex items-start gap-4">
-              <div className="w-10 h-10 rounded-xl bg-white border border-[#E4DACB] text-[#85613E] flex items-center justify-center shrink-0 shadow-2xs mt-0.5">
-                <BookOpen className="w-4 h-4" aria-hidden="true" />
+            <div className="px-6 py-5 sm:px-8 sm:py-6 flex items-center gap-4">
+              <div className="w-11 h-11 rounded-2xl bg-[#EEF1FF] border border-[#DCE1FA] text-[#3D4EC6] flex items-center justify-center shrink-0">
+                <BookOpen className="w-[18px] h-[18px]" aria-hidden="true" />
               </div>
               <div className="min-w-0">
-                <p className="text-[11px] uppercase tracking-[0.16em] font-semibold text-[#85613E]">
+                <p className="text-[11px] uppercase tracking-[0.16em] font-semibold text-[#3544B3]">
                   Sunday School
                 </p>
-                <p className="mt-0.5 font-serif text-xl sm:text-[22px] leading-snug text-[#231F1D] tabular-nums">
+                <p className="mt-0.5 font-display text-lg sm:text-[21px] font-semibold tracking-tight leading-snug text-[#1D1D1F] tabular-nums">
                   {sundaySchool}
                 </p>
-                <div className="mt-2 flex flex-wrap items-center gap-x-2.5 gap-y-2 text-xs text-[#6D635B]">
+                <p className="mt-1 text-xs text-[#424863]">
                   <span>Children &amp; Youth</span>
-                  <LiquidMetalButton size="xs" href="#services">
-                    <span>All Meetings</span>
-                    <ArrowRight className="w-3 h-3" aria-hidden="true" />
-                  </LiquidMetalButton>
-                </div>
+                  <span aria-hidden="true" className="mx-1.5 text-[#8A92B2]">·</span>
+                  <span>Church Hall</span>
+                </p>
               </div>
             </div>
 
             {/* Column 3: Senior Pastor */}
-            <div className="px-6 py-5 sm:px-7 sm:py-6 flex items-start gap-4">
-              <div className="w-10 h-10 rounded-xl bg-white border border-[#E4DACB] text-[#85613E] flex items-center justify-center shrink-0 shadow-2xs mt-0.5">
-                <Phone className="w-4 h-4" aria-hidden="true" />
+            <div className="px-6 py-5 sm:px-8 sm:py-6 flex items-center gap-4">
+              <div className="w-11 h-11 rounded-2xl bg-[#EEF1FF] border border-[#DCE1FA] text-[#3D4EC6] flex items-center justify-center shrink-0">
+                <Phone className="w-[18px] h-[18px]" aria-hidden="true" />
               </div>
               <div className="min-w-0">
-                <p className="text-[11px] uppercase tracking-[0.16em] font-semibold text-[#85613E]">
+                <p className="text-[11px] uppercase tracking-[0.16em] font-semibold text-[#3544B3]">
                   Senior Pastor
                 </p>
-                <p className="mt-0.5 font-serif text-xl sm:text-[22px] leading-snug text-[#231F1D]">
+                <p className="mt-0.5 font-display text-lg sm:text-[21px] font-semibold tracking-tight leading-snug text-[#1D1D1F]">
                   Pr. Jose CM
                 </p>
-                <div className="mt-2 flex flex-wrap items-center gap-x-2.5 gap-y-2 text-xs text-[#6D635B]">
+                <p className="mt-1 text-xs text-[#424863]">
                   <a
                     href={`tel:${church.phone.replace(/\s+/g, '')}`}
-                    className="tabular-nums hover:text-[#231F1D] transition-colors"
+                    className="font-medium text-[#3544B3] hover:text-[#1D1D1F] transition-colors tabular-nums"
                   >
                     {church.phone}
                   </a>
-                  <LiquidMetalButton size="xs" onClick={onPlanVisit}>
-                    <span>Plan a Visit</span>
-                    <ArrowRight className="w-3 h-3" aria-hidden="true" />
-                  </LiquidMetalButton>
-                </div>
+                  <span aria-hidden="true" className="mx-1.5 text-[#8A92B2]">·</span>
+                  <span>Est. {church.foundedYear}</span>
+                </p>
               </div>
             </div>
           </div>
@@ -152,4 +143,3 @@ export const HeroSection: React.FC<HeroSectionProps> = ({
     </section>
   );
 };
-

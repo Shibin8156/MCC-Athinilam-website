@@ -84,6 +84,9 @@ export const ResourcesSection: React.FC<ResourcesSectionProps> = ({
                   <LiquidMetalButton
                     size="sm"
                     onClick={() => onSelectResource(item)}
+                    buttonClassName="text-[#16204E] hover:text-[#0C1336] [&>span]:drop-shadow-none focus-visible:ring-[#5B70FB]"
+                    rimClassName="bg-gradient-to-r from-[#8CA6FA] via-[#FFFFFF] to-[#A49FF9]"
+                    coreClassName="bg-gradient-to-b from-[#E6EEFF] to-[#C2D4FF]"
                   >
                     <span>{item.playlistLabel}</span>
                     <ArrowRight

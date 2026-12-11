@@ -1,34 +1,20 @@
 import React from 'react';
 import {
-  ArrowRight,
   Compass,
   HeartHandshake,
-  MapPin,
-  MessageCircle,
   Sparkles,
 } from 'lucide-react';
 import { ChurchConfig } from '../types/church';
-import { buildWhatsAppUrl, resolveChurchMapsUrl } from '../utils/churchLogic';
 import { EditorialArchRule } from './ModernOrnaments';
-import { LiquidMetalButton } from './ui/liquid-metal-button';
 import { MeshDriftBackground } from './ui/mesh-drift-shader';
 
 interface WhatToExpectSectionProps {
   church: ChurchConfig;
-  onPlanVisit: () => void;
-  onOpenLocation: () => void;
 }
 
 export const WhatToExpectSection: React.FC<WhatToExpectSectionProps> = ({
   church,
-  onPlanVisit,
-  onOpenLocation,
 }) => {
-  const directMapsUrl = resolveChurchMapsUrl(church.mapsQuery, church.address);
-  const whatsappUrl = buildWhatsAppUrl(
-    church.phone,
-    `Praise the Lord! I am planning to visit ${church.shortName || church.churchName} and would like more information.`
-  );
 
   const cards = [
     {
@@ -114,41 +100,6 @@ export const WhatToExpectSection: React.FC<WhatToExpectSectionProps> = ({
               </article>
             );
           })}
-        </div>
-
-        {/* Visitor Quick-Action Strip */}
-        <div className="mt-10 flex flex-wrap items-center justify-center gap-3.5">
-          <LiquidMetalButton onClick={onPlanVisit}>
-            <span>Plan a Visit</span>
-            <ArrowRight
-              className="w-3.5 h-3.5 transition-transform duration-200 group-hover/lm:translate-x-0.5"
-              aria-hidden="true"
-            />
-          </LiquidMetalButton>
-
-          <LiquidMetalButton
-            href={whatsappUrl}
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <MessageCircle className="w-3.5 h-3.5 text-[#D8B48A]" aria-hidden="true" />
-            <span>WhatsApp Pastor</span>
-          </LiquidMetalButton>
-
-          <LiquidMetalButton onClick={onOpenLocation}>
-            <MapPin className="w-3.5 h-3.5 text-[#D8B48A]" aria-hidden="true" />
-            <span>Interactive Map</span>
-          </LiquidMetalButton>
-
-          <LiquidMetalButton
-            href={directMapsUrl}
-            target="_blank"
-            rel="noopener noreferrer"
-            size="sm"
-          >
-            <span>Google Maps Directions</span>
-            <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
-          </LiquidMetalButton>
         </div>
       </div>
     </section>

@@ -324,11 +324,7 @@ export default function App() {
           />
         ) : (
           <>
-            <HeroSection
-              church={church}
-              onPlanVisit={() => openVisitModal('visit')}
-              onWatchOnline={() => setInfoModalMode({ kind: 'livestream' })}
-            />
+            <HeroSection church={church} />
 
             <WelcomeSection
               church={church}
@@ -336,11 +332,7 @@ export default function App() {
               onConnectUs={() => setInfoModalMode({ kind: 'clergy' })}
             />
 
-            <WhatToExpectSection
-              church={church}
-              onPlanVisit={() => openVisitModal('visit')}
-              onOpenLocation={() => setInfoModalMode({ kind: 'location' })}
-            />
+            <WhatToExpectSection church={church} />
 
             <ServiceTimesSection
               services={church.services}
@@ -398,7 +390,6 @@ export default function App() {
 
       <NewsletterFooter
         church={church}
-        onOpenCustomize={() => openCustomize('inbox')}
         onOpenGiving={() => openVisitModal('giving')}
         onOpenVisit={() => openVisitModal('visit')}
         onOpenLocation={() => setInfoModalMode({ kind: 'location' })}
