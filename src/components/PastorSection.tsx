@@ -61,20 +61,20 @@ export const PastorSection: React.FC<PastorSectionProps> = ({
               {pastor.role} · {churchName}
             </p>
 
-            <p className="mt-5 text-[15px] sm:text-base leading-relaxed text-[#252A3D] max-w-2xl mx-auto lg:mx-0">
+            <p className="mt-5 text-base leading-relaxed text-[#252A3D] max-w-2xl mx-auto lg:mx-0">
               {pastor.bio}
             </p>
 
-            <p className="mt-3 text-sm leading-relaxed text-[#32384F] max-w-2xl mx-auto lg:mx-0">
+            <p className="mt-3 text-base md:text-sm leading-relaxed text-[#32384F] max-w-2xl mx-auto lg:mx-0">
               Leading Sunday Worship Service, Wednesday Cottage Meetings, and Friday Fasting Prayer across our church family.
             </p>
 
-            <div className="mt-6 flex flex-wrap items-center justify-center lg:justify-start gap-x-5 gap-y-2.5 text-sm text-[#231F1D] tabular-nums">
+            <div className="mt-6 flex flex-wrap items-center justify-center lg:justify-start gap-x-5 gap-y-2 text-base md:text-sm text-[#231F1D] tabular-nums">
               {phones.map((phone) => (
                 <a
                   key={phone}
                   href={`tel:${phone.replace(/[^\d+]/g, '')}`}
-                  className="inline-flex items-center gap-2 hover:text-[#85613E] transition-colors"
+                  className="min-h-[44px] md:min-h-0 px-2 md:px-0 inline-flex items-center gap-2 hover:text-[#85613E] transition-colors"
                 >
                   <span className="w-7 h-7 rounded-xl bg-[#F7F3EC] border border-[#E5DDD0] inline-flex items-center justify-center shrink-0">
                     <Phone className="w-3.5 h-3.5 text-[#A07850]" aria-hidden="true" />
@@ -84,7 +84,7 @@ export const PastorSection: React.FC<PastorSectionProps> = ({
               ))}
               <a
                 href={`mailto:${pastor.email}`}
-                className="inline-flex items-center gap-2 hover:text-[#85613E] transition-colors"
+                className="min-h-[44px] md:min-h-0 px-2 md:px-0 inline-flex items-center gap-2 hover:text-[#85613E] transition-colors break-all"
               >
                 <span className="w-7 h-7 rounded-xl bg-[#F7F3EC] border border-[#E5DDD0] inline-flex items-center justify-center shrink-0">
                   <Mail className="w-3.5 h-3.5 text-[#A07850]" aria-hidden="true" />

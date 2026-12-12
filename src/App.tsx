@@ -390,11 +390,13 @@ export default function App() {
 
       <NewsletterFooter
         church={church}
+        isAdminSignedIn={isAdminSignedIn}
         onOpenGiving={() => openVisitModal('giving')}
         onOpenVisit={() => openVisitModal('visit')}
         onOpenLocation={() => setInfoModalMode({ kind: 'location' })}
         onOpenPrayer={() => openVisitModal('prayer')}
         onOpenAbout={() => setInfoModalMode({ kind: 'about' })}
+        onOpenAdmin={() => openCustomize('inbox')}
         onNavigateHomeSection={navigateHomeSection}
       />
 

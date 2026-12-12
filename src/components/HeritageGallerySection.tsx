@@ -62,6 +62,8 @@ export const HeritageGallerySection: React.FC<HeritageGallerySectionProps> = ({
 
   useEffect(() => {
     if (activeIndex === null) return;
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
     const handleKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
         setActiveIndex(null);
@@ -78,7 +80,10 @@ export const HeritageGallerySection: React.FC<HeritageGallerySectionProps> = ({
       }
     };
     window.addEventListener('keydown', handleKey);
-    return () => window.removeEventListener('keydown', handleKey);
+    return () => {
+      document.body.style.overflow = prevOverflow;
+      window.removeEventListener('keydown', handleKey);
+    };
   }, [activeIndex, galleryItems.length]);
 
   const activePhoto = activeIndex !== null ? galleryItems[activeIndex] : null;
@@ -98,7 +103,7 @@ export const HeritageGallerySection: React.FC<HeritageGallerySectionProps> = ({
               Church & Heritage Gallery
             </h2>
           </div>
-          <p className="text-sm text-[#252A3D] max-w-md">
+          <p className="text-base md:text-sm text-[#252A3D] max-w-md">
             Glimpses of our church in Athinilam, Sunday worship life, and midweek family fellowship.
           </p>
         </div>
@@ -132,7 +137,7 @@ export const HeritageGallerySection: React.FC<HeritageGallerySectionProps> = ({
                   className="absolute inset-0 bg-gradient-to-t from-[#14100D]/85 via-[#14100D]/20 to-transparent opacity-90 group-hover:opacity-100 transition-opacity"
                 />
 
-                <span className="absolute top-4 right-4 w-9 h-9 rounded-full bg-black/45 backdrop-blur-md border border-white/20 text-white flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity duration-200">
+                <span className="absolute top-3.5 right-3.5 w-9 h-9 rounded-full bg-black/45 backdrop-blur-md border border-white/20 text-white flex items-center justify-center opacity-90 md:opacity-0 md:group-hover:opacity-100 transition-opacity duration-200">
                   <Expand className="w-4 h-4" aria-hidden="true" />
                 </span>
 
@@ -169,7 +174,7 @@ export const HeritageGallerySection: React.FC<HeritageGallerySectionProps> = ({
               type="button"
               onClick={() => setActiveIndex(null)}
               aria-label="Close gallery preview"
-              className="absolute top-4 right-4 z-10 w-10 h-10 rounded-full bg-black/60 hover:bg-black/80 text-white border border-white/20 flex items-center justify-center cursor-pointer"
+              className="absolute top-3 right-3 sm:top-4 sm:right-4 z-10 w-11 h-11 min-w-[44px] min-h-[44px] rounded-full bg-black/60 hover:bg-black/80 text-white border border-white/20 flex items-center justify-center cursor-pointer"
             >
               <X className="w-5 h-5" aria-hidden="true" />
             </button>
@@ -183,12 +188,12 @@ export const HeritageGallerySection: React.FC<HeritageGallerySectionProps> = ({
               />
             </div>
 
-            <div className="px-6 py-4 flex items-center justify-between gap-4 border-t border-white/10 text-white">
+            <div className="px-5 sm:px-6 py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-t border-white/10 text-white">
               <div className="min-w-0">
                 <p className="font-serif text-xl truncate">{activePhoto.title}</p>
                 <p className="text-xs text-white/75 truncate">{activePhoto.subtitle}</p>
               </div>
-              <div className="flex items-center gap-2 shrink-0">
+              <div className="flex items-center gap-2 shrink-0 self-end sm:self-auto">
                 <button
                   type="button"
                   aria-label="Previous photo"
@@ -197,7 +202,7 @@ export const HeritageGallerySection: React.FC<HeritageGallerySectionProps> = ({
                       (activeIndex - 1 + galleryItems.length) % galleryItems.length
                     )
                   }
-                  className="w-9 h-9 rounded-full bg-white/10 hover:bg-white/20 border border-white/15 flex items-center justify-center cursor-pointer"
+                  className="w-11 h-11 md:w-9 md:h-9 min-w-[44px] min-h-[44px] md:min-w-0 md:min-h-0 rounded-full bg-white/10 hover:bg-white/20 border border-white/15 flex items-center justify-center cursor-pointer"
                 >
                   <ChevronLeft className="w-4 h-4" aria-hidden="true" />
                 </button>
@@ -210,7 +215,7 @@ export const HeritageGallerySection: React.FC<HeritageGallerySectionProps> = ({
                   onClick={() =>
                     setActiveIndex((activeIndex + 1) % galleryItems.length)
                   }
-                  className="w-9 h-9 rounded-full bg-white/10 hover:bg-white/20 border border-white/15 flex items-center justify-center cursor-pointer"
+                  className="w-11 h-11 md:w-9 md:h-9 min-w-[44px] min-h-[44px] md:min-w-0 md:min-h-0 rounded-full bg-white/10 hover:bg-white/20 border border-white/15 flex items-center justify-center cursor-pointer"
                 >
                   <ChevronRight className="w-4 h-4" aria-hidden="true" />
                 </button>

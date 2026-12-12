@@ -60,7 +60,7 @@ export const NoticeboardSection: React.FC<NoticeboardSectionProps> = ({
             “{verse}”
           </blockquote>
 
-          <p className="mt-4 text-xs sm:text-sm font-medium text-[#6D635B] tracking-wide">
+          <p className="mt-4 text-base md:text-sm font-medium text-[#6D635B] tracking-wide">
             <span className="font-semibold text-[#85613E]">{verseRef}</span>
             <span aria-hidden="true" className="mx-2 text-[#C4B49D]">
               ·
@@ -81,7 +81,7 @@ export const NoticeboardSection: React.FC<NoticeboardSectionProps> = ({
               Church Noticeboard
             </h2>
           </div>
-          <p className="text-sm text-[#6D635B] max-w-md">
+          <p className="text-base md:text-sm text-[#6D635B] max-w-md">
             Cottage meeting host information, church notices, and weekly prayer focus kept up to date by church leadership.
           </p>
         </div>
@@ -101,7 +101,7 @@ export const NoticeboardSection: React.FC<NoticeboardSectionProps> = ({
               <h3 className="font-serif text-2xl text-[#231F1D]">
                 This Week’s Host Home
               </h3>
-              <p className="mt-2.5 text-sm text-[#4A433E] leading-relaxed">
+              <p className="mt-2.5 text-base md:text-sm text-[#4A433E] leading-relaxed">
                 {cottageNote}
               </p>
             </div>
@@ -134,7 +134,7 @@ export const NoticeboardSection: React.FC<NoticeboardSectionProps> = ({
               <h3 className="font-serif text-2xl text-[#231F1D]">
                 Congregation Notice
               </h3>
-              <p className="mt-2.5 text-sm text-[#4A433E] leading-relaxed">
+              <p className="mt-2.5 text-base md:text-sm text-[#4A433E] leading-relaxed">
                 {noticeText}
               </p>
             </div>
@@ -161,7 +161,7 @@ export const NoticeboardSection: React.FC<NoticeboardSectionProps> = ({
               <h3 className="font-serif text-2xl text-[#231F1D]">
                 Prayer Focus & Stream
               </h3>
-              <p className="mt-2.5 text-sm text-[#4A433E] leading-relaxed">
+              <p className="mt-2.5 text-base md:text-sm text-[#4A433E] leading-relaxed">
                 Sunday Worship gathers at <strong className="font-medium text-[#231F1D]">{church.livestreamSchedule}</strong>. Share your family’s prayer requests anytime with our pastoral team.
               </p>
             </div>

@@ -100,8 +100,10 @@ export function LiquidMetalButton({
     };
   }, [disabled]);
 
+  const isFullWidth = Boolean(className?.includes("w-full"));
+
   useEffect(() => {
-    if (disabled || !isNearViewport) return;
+    if (disabled || !isNearViewport || isFullWidth) return;
     if (activeLiquidShaderCount >= MAX_LIVE_LIQUID_SHADERS) return;
     if (!shaderRef.current) return;
 
@@ -218,10 +220,10 @@ export function LiquidMetalButton({
     viewMode === "icon"
       ? "w-[46px] h-[46px] px-0"
       : size === "xs"
-        ? "h-[30px] px-3 text-[11px] min-w-0"
+        ? "min-h-[44px] h-[44px] md:min-h-0 md:h-[30px] px-3.5 md:px-3 text-xs md:text-[11px] min-w-[44px] md:min-w-0"
         : size === "sm"
-          ? "h-[38px] px-4 text-[11px] min-w-[108px]"
-          : "h-[46px] px-6 text-xs min-w-[142px]";
+          ? "min-h-[44px] h-[44px] md:min-h-0 md:h-[38px] px-4 text-xs md:text-[11px] min-w-[108px]"
+          : "min-h-[46px] h-[46px] px-6 text-xs min-w-[142px]";
 
   const contentNode =
     viewMode === "icon" ? (
@@ -271,7 +273,8 @@ export function LiquidMetalButton({
             ref={shaderRef}
             className={cn(
               "liquid-metal-canvas absolute inset-0",
-              rimClassName && "opacity-35 mix-blend-overlay"
+              isFullWidth && "hidden",
+              rimClassName ? "opacity-35 mix-blend-overlay" : "opacity-45 mix-blend-overlay"
             )}
           />
         </div>

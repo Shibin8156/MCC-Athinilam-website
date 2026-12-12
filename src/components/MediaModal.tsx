@@ -82,11 +82,16 @@ export const MediaModal: React.FC<MediaModalProps> = ({
 
   useEffect(() => {
     if (!mode) return;
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
     const onKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape') onClose();
     };
     window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
+    return () => {
+      document.body.style.overflow = prevOverflow;
+      window.removeEventListener('keydown', onKey);
+    };
   }, [mode, onClose]);
 
   if (!mode) return null;
@@ -101,20 +106,20 @@ export const MediaModal: React.FC<MediaModalProps> = ({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/65 backdrop-blur-xs"
+      className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4 bg-black/65 backdrop-blur-xs"
       role="dialog"
       aria-modal="true"
       aria-labelledby="info-modal-title"
       onClick={onClose}
     >
       <div
-        className={`relative w-full bg-white border border-[#E5DFD6] rounded-3xl shadow-xl max-h-[90vh] overflow-y-auto ${
+        className={`relative w-full bg-white border border-[#E5DFD6] rounded-t-3xl sm:rounded-3xl shadow-xl max-h-[92dvh] sm:max-h-[90vh] overflow-y-auto pb-[max(0.75rem,env(safe-area-inset-bottom))] ${
           isWideModal ? 'max-w-5xl' : 'max-w-2xl'
         }`}
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="sticky top-0 z-10 bg-white border-b border-[#EAE5DD] px-6 py-4 flex items-center justify-between gap-4">
-          <h2 id="info-modal-title" className="font-serif text-2xl text-[#231F1D]">
+        <div className="sticky top-0 z-10 bg-white border-b border-[#EAE5DD] px-5 sm:px-6 py-3.5 sm:py-4 flex items-center justify-between gap-3">
+          <h2 id="info-modal-title" className="font-serif text-xl sm:text-2xl text-[#231F1D] truncate">
             {mode.kind === 'about' && `About ${church.churchName}`}
             {mode.kind === 'ministries' && 'Ministries & Prayer Fellowships'}
             {mode.kind === 'sermons' && 'Watch Sermons & Worship Stream'}
@@ -127,27 +132,27 @@ export const MediaModal: React.FC<MediaModalProps> = ({
             type="button"
             onClick={onClose}
             aria-label="Close modal"
-            className="w-10 h-10 inline-flex items-center justify-center text-[#6D635B] hover:text-[#231F1D] hover:bg-[#F7F5F1] rounded-full cursor-pointer"
+            className="w-11 h-11 min-w-[44px] min-h-[44px] shrink-0 inline-flex items-center justify-center text-[#6D635B] hover:text-[#231F1D] hover:bg-[#F7F5F1] rounded-full cursor-pointer"
           >
             <X className="w-5 h-5" />
           </button>
         </div>
 
-        <div className="p-6 space-y-6">
+        <div className="p-5 sm:p-6 space-y-6">
           {/* ABOUT: OUR HISTORY & WHAT WE BELIEVE */}
           {mode.kind === 'about' && (
             <div className="space-y-6">
               <div
                 role="tablist"
                 aria-label="About church sections"
-                className="inline-flex items-center gap-1 p-1.5 bg-[#F7F5F1] border border-[#E5DDD0] rounded-2xl"
+                className="inline-flex w-full sm:w-auto items-center gap-1 p-1.5 bg-[#F7F5F1] border border-[#E5DDD0] rounded-2xl"
               >
                 <button
                   type="button"
                   role="tab"
                   aria-selected={aboutTab === 'history'}
                   onClick={() => setAboutTab('history')}
-                  className={`px-5 py-2 text-xs font-semibold uppercase tracking-[0.12em] rounded-xl transition-colors whitespace-nowrap cursor-pointer ${
+                  className={`flex-1 sm:flex-initial min-h-[44px] md:min-h-0 px-4 sm:px-5 py-2 text-xs font-semibold uppercase tracking-[0.12em] rounded-xl transition-colors whitespace-nowrap cursor-pointer ${
                     aboutTab === 'history'
                       ? 'bg-[#231F1D] text-white shadow-xs'
                       : 'text-[#574D44] hover:text-[#231F1D]'
@@ -160,7 +165,7 @@ export const MediaModal: React.FC<MediaModalProps> = ({
                   role="tab"
                   aria-selected={aboutTab === 'beliefs'}
                   onClick={() => setAboutTab('beliefs')}
-                  className={`px-5 py-2 text-xs font-semibold uppercase tracking-[0.12em] rounded-xl transition-colors whitespace-nowrap cursor-pointer ${
+                  className={`flex-1 sm:flex-initial min-h-[44px] md:min-h-0 px-4 sm:px-5 py-2 text-xs font-semibold uppercase tracking-[0.12em] rounded-xl transition-colors whitespace-nowrap cursor-pointer ${
                     aboutTab === 'beliefs'
                       ? 'bg-[#231F1D] text-white shadow-xs'
                       : 'text-[#574D44] hover:text-[#231F1D]'
@@ -191,7 +196,7 @@ export const MediaModal: React.FC<MediaModalProps> = ({
                       <p className="text-base text-[#231F1D] leading-relaxed">
                         {church.welcomeBody}
                       </p>
-                      <p className="text-sm text-[#4A433E] leading-relaxed">
+                      <p className="text-base md:text-sm text-[#4A433E] leading-relaxed">
                         Founded in {church.foundedYear} in Athinilam, Wayanad, our congregation has gathered across generations for Spirit-led Sunday worship (8:30 AM – 11:30 AM), Children’s Sunday School (11:45 AM – 12:30 PM), Tuesday Ladies Prayer, Wednesday home cottage meetings, and Friday fasting prayer.
                       </p>
                     </div>
@@ -202,7 +207,7 @@ export const MediaModal: React.FC<MediaModalProps> = ({
                       <p className="text-xs uppercase tracking-[0.14em] text-[#85613E] font-semibold">
                         1987 Foundation
                       </p>
-                      <p className="mt-1.5 text-sm text-[#3F3833] leading-relaxed">
+                      <p className="mt-1.5 text-base md:text-sm text-[#3F3833] leading-relaxed">
                         Established in Athinilam as a local Pentecostal congregation anchored in prayer and Scripture.
                       </p>
                     </div>
@@ -210,7 +215,7 @@ export const MediaModal: React.FC<MediaModalProps> = ({
                       <p className="text-xs uppercase tracking-[0.14em] text-[#85613E] font-semibold">
                         {church.families.length} Church Households
                       </p>
-                      <p className="mt-1.5 text-sm text-[#3F3833] leading-relaxed">
+                      <p className="mt-1.5 text-base md:text-sm text-[#3F3833] leading-relaxed">
                         A close-knit church family rotating midweek Wednesday cottage meetings across member homes.
                       </p>
                     </div>
@@ -218,7 +223,7 @@ export const MediaModal: React.FC<MediaModalProps> = ({
                       <p className="text-xs uppercase tracking-[0.14em] text-[#85613E] font-semibold">
                         Motto
                       </p>
-                      <p className="mt-1.5 text-sm font-serif italic text-[#231F1D]">
+                      <p className="mt-1.5 text-base md:text-sm font-serif italic text-[#231F1D]">
                         “{church.motto}”
                       </p>
                     </div>
@@ -246,10 +251,10 @@ export const MediaModal: React.FC<MediaModalProps> = ({
                     <p className="text-xs uppercase tracking-[0.16em] text-[#85613E] font-medium">
                       Statement of Faith · {church.denomination}
                     </p>
-                    <h3 className="mt-1.5 font-serif text-3xl text-[#231F1D]">
+                    <h3 className="mt-1.5 font-serif text-2xl sm:text-3xl text-[#231F1D]">
                       What We Believe at {church.shortName || church.churchName}
                     </h3>
-                    <p className="mt-2 text-sm text-[#4A433E] leading-relaxed max-w-3xl">
+                    <p className="mt-2 text-base md:text-sm text-[#4A433E] leading-relaxed max-w-3xl">
                       Our faith and worship are centered on Jesus Christ crucified and risen, the authority of Scripture, and the active fellowship of the Holy Spirit.
                     </p>
                   </div>
@@ -266,7 +271,7 @@ export const MediaModal: React.FC<MediaModalProps> = ({
                         <h4 className="mt-1 font-serif text-2xl text-[#231F1D]">
                           {belief.title}
                         </h4>
-                        <p className="mt-2 text-sm text-[#4A433E] leading-relaxed">
+                        <p className="mt-2 text-base md:text-sm text-[#4A433E] leading-relaxed">
                           {belief.body}
                         </p>
                       </article>
@@ -349,7 +354,7 @@ export const MediaModal: React.FC<MediaModalProps> = ({
                           </span>
                         </p>
                       </div>
-                      <p className="mt-3 text-sm text-[#4A433E] leading-relaxed">
+                      <p className="mt-3 text-base md:text-sm text-[#4A433E] leading-relaxed">
                         {grp.description}
                       </p>
                     </div>
@@ -362,7 +367,7 @@ export const MediaModal: React.FC<MediaModalProps> = ({
                         )}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="inline-flex items-center gap-1.5 text-xs font-semibold uppercase tracking-[0.12em] text-[#85613E] hover:text-[#231F1D]"
+                        className="min-h-[44px] md:min-h-0 inline-flex items-center gap-1.5 text-xs font-semibold uppercase tracking-[0.12em] text-[#85613E] hover:text-[#231F1D]"
                       >
                         <span>Ask Fellowship Details</span>
                         <ExternalLink className="w-3.5 h-3.5" aria-hidden="true" />
@@ -382,7 +387,7 @@ export const MediaModal: React.FC<MediaModalProps> = ({
                       onNavigateSection('#services');
                     }
                   }}
-                  className="inline-flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.13em] text-[#231F1D] hover:text-[#85613E]"
+                  className="min-h-[44px] md:min-h-0 inline-flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.13em] text-[#231F1D] hover:text-[#85613E]"
                 >
                   <Users className="w-4 h-4 text-[#A07850]" aria-hidden="true" />
                   <span>Jump to Weekly Schedule Section</span>
@@ -403,20 +408,20 @@ export const MediaModal: React.FC<MediaModalProps> = ({
           {/* MINISTRIES: WATCH SERMON LINKS */}
           {mode.kind === 'sermons' && (
             <div className="space-y-6">
-              <div className="relative aspect-[16/7] rounded-2xl overflow-hidden bg-[#161311]">
+              <div className="relative min-h-[240px] sm:min-h-[260px] aspect-[16/9] sm:aspect-[16/7] rounded-2xl overflow-hidden bg-[#161311]">
                 <img
                   src={CHURCH_IMAGES.heroSanctuary}
                   alt="Sunday Worship Livestream at the church"
                   referrerPolicy="no-referrer"
                   className="w-full h-full object-cover opacity-55"
                 />
-                <div className="absolute inset-0 bg-gradient-to-r from-black/85 via-black/60 to-black/30 p-6 sm:p-8 flex flex-col justify-between text-white">
+                <div className="absolute inset-0 bg-gradient-to-r from-black/85 via-black/60 to-black/30 p-5 sm:p-8 flex flex-col justify-between text-white">
                   <div className="flex items-center justify-between gap-4">
                     <div>
                       <p className="text-xs uppercase tracking-[0.16em] text-[#E4C29A] font-medium">
                         Live {church.livestreamSchedule}
                       </p>
-                      <h3 className="mt-1 font-serif text-2xl sm:text-3xl">
+                      <h3 className="mt-1 font-serif text-xl sm:text-3xl">
                         {currentPlayingResource
                           ? currentPlayingResource.title
                           : 'Sunday Worship Livestream & Sermon Archive'}
@@ -433,16 +438,16 @@ export const MediaModal: React.FC<MediaModalProps> = ({
                   </div>
 
                   <div className="space-y-2 max-w-xl">
-                    <div className="flex items-center justify-between text-xs text-white/85">
-                      <span className="inline-flex items-center gap-1.5">
-                        <Volume2 className="w-3.5 h-3.5 text-[#D4B48E]" aria-hidden="true" />
-                        <span>
+                    <div className="flex items-center justify-between text-xs text-white/85 gap-2">
+                      <span className="inline-flex items-center gap-1.5 min-w-0">
+                        <Volume2 className="w-3.5 h-3.5 text-[#D4B48E] shrink-0" aria-hidden="true" />
+                        <span className="truncate">
                           {isPlaying
                             ? `Playing ${currentPlayingResource ? currentPlayingResource.title : 'Sunday Worship Service'}`
                             : 'Select a sermon below or press Play for Sunday stream'}
                         </span>
                       </span>
-                      <span className="tabular-nums">
+                      <span className="tabular-nums shrink-0">
                         {currentPlayingResource ? currentPlayingResource.duration : 'Live Stream'}
                       </span>
                     </div>
@@ -485,7 +490,7 @@ export const MediaModal: React.FC<MediaModalProps> = ({
                                 setProgress(12);
                               }}
                               aria-label={`Play ${res.title}`}
-                              className="w-10 h-10 rounded-full bg-white/95 text-[#231F1D] hover:bg-[#A07850] hover:text-white flex items-center justify-center cursor-pointer transition-colors"
+                              className="w-11 h-11 rounded-full bg-white/95 text-[#231F1D] hover:bg-[#A07850] hover:text-white flex items-center justify-center cursor-pointer transition-colors"
                             >
                               <Play className="w-4 h-4 fill-current ml-0.5" aria-hidden="true" />
                             </button>
@@ -660,11 +665,11 @@ export const MediaModal: React.FC<MediaModalProps> = ({
                   </div>
                 </div>
 
-                <div className="aspect-[16/10] w-full overflow-hidden border border-[#E5DFD6] rounded-2xl bg-[#F7F5F1]">
+                <div className="aspect-[4/3] sm:aspect-[16/10] w-full overflow-hidden border border-[#E5DFD6] rounded-2xl bg-[#F7F5F1]">
                   <iframe
                     title={`${church.churchName} Location Map`}
                     src={osmEmbedUrl}
-                    className="w-full h-full border-0"
+                    className="w-full h-full border-0 block"
                     loading="lazy"
                   />
                 </div>
@@ -763,7 +768,7 @@ export const MediaModal: React.FC<MediaModalProps> = ({
                   <span aria-hidden="true">·</span>
                   <span>{mode.resource.scriptureRef}</span>
                 </div>
-                <p className="text-[15px] text-[#231F1D] leading-relaxed">
+                <p className="text-base md:text-[15px] text-[#231F1D] leading-relaxed">
                   {mode.resource.summaryNotes}
                 </p>
               </div>

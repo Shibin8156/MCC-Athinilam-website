@@ -115,11 +115,16 @@ export const VisitModal: React.FC<VisitModalProps> = ({
 
   useEffect(() => {
     if (!isOpen) return;
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') onClose();
     };
     window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
+    return () => {
+      document.body.style.overflow = prevOverflow;
+      window.removeEventListener('keydown', onKeyDown);
+    };
   }, [isOpen, onClose]);
 
   if (!isOpen) return null;
@@ -237,32 +242,36 @@ export const VisitModal: React.FC<VisitModalProps> = ({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/65 backdrop-blur-xs"
+      className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4 bg-black/65 backdrop-blur-xs"
       role="dialog"
       aria-modal="true"
       aria-labelledby="visit-modal-title"
+      onClick={onClose}
     >
-      <div className="relative w-full max-w-xl bg-white border border-[#E5DFD6] shadow-xl max-h-[90vh] overflow-y-auto">
-        <div className="sticky top-0 z-10 bg-white border-b border-[#EAE5DD] px-6 py-4 flex items-center justify-between gap-4">
-          <h2 id="visit-modal-title" className="font-serif text-2xl text-[#231F1D]">
+      <div
+        className="relative w-full max-w-xl bg-white border border-[#E5DFD6] rounded-t-3xl sm:rounded-3xl shadow-xl max-h-[92dvh] sm:max-h-[90vh] overflow-y-auto pb-[max(0.75rem,env(safe-area-inset-bottom))]"
+        onClick={(e) => e.stopPropagation()}
+      >
+        <div className="sticky top-0 z-10 bg-white border-b border-[#EAE5DD] px-5 sm:px-6 py-3.5 sm:py-4 flex items-center justify-between gap-3">
+          <h2 id="visit-modal-title" className="font-serif text-xl sm:text-2xl text-[#231F1D] truncate">
             {church.churchName}
           </h2>
           <button
             type="button"
             onClick={onClose}
             aria-label="Close dialog"
-            className="w-10 h-10 inline-flex items-center justify-center text-[#6D635B] hover:text-[#231F1D] rounded-full cursor-pointer"
+            className="w-11 h-11 min-w-[44px] min-h-[44px] shrink-0 inline-flex items-center justify-center text-[#6D635B] hover:text-[#231F1D] hover:bg-[#F7F5F1] rounded-full cursor-pointer"
           >
             <X className="w-5 h-5" />
           </button>
         </div>
 
         {/* Mode Tabs */}
-        <div className="px-6 pt-4">
+        <div className="px-5 sm:px-6 pt-4">
           <div
             role="tablist"
             aria-label="Church forms"
-            className="grid grid-cols-3 gap-1 p-1 bg-[#F7F5F1] border border-[#E5DFD6] rounded-lg"
+            className="grid grid-cols-3 gap-1 p-1 bg-[#F7F5F1] border border-[#E5DFD6] rounded-xl"
           >
             {(
               [
@@ -277,7 +286,7 @@ export const VisitModal: React.FC<VisitModalProps> = ({
                 role="tab"
                 aria-selected={activeTab === tab.id}
                 onClick={() => setActiveTab(tab.id)}
-                className={`py-2 text-xs font-semibold rounded-md transition-colors whitespace-nowrap cursor-pointer ${
+                className={`min-h-[44px] sm:min-h-0 px-1.5 sm:px-2 py-2 text-[11px] sm:text-xs font-semibold leading-tight rounded-lg transition-colors text-center cursor-pointer ${
                   activeTab === tab.id
                     ? 'bg-white text-[#231F1D] shadow-xs'
                     : 'text-[#6D635B] hover:text-[#231F1D]'
@@ -289,7 +298,7 @@ export const VisitModal: React.FC<VisitModalProps> = ({
           </div>
         </div>
 
-        <div className="p-6">
+        <div className="p-5 sm:p-6">
           {activeTab === 'visit' && (
             <>
               {visitConfirmed ? (
@@ -351,7 +360,7 @@ export const VisitModal: React.FC<VisitModalProps> = ({
                     />
                   </div>
                   <div className="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-[#EAE5DD]">
-                    <p className="text-sm text-[#4A433E]">
+                    <p className="text-base md:text-sm text-[#4A433E]">
                       Let us know when you plan to join us so a member of our church can greet you and answer any questions.
                     </p>
                     {directMapsUrl && (
@@ -360,7 +369,7 @@ export const VisitModal: React.FC<VisitModalProps> = ({
                           href={directMapsUrl}
                           target="_blank"
                           rel="noopener noreferrer"
-                          className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#85613E] hover:text-[#231F1D] underline underline-offset-4"
+                          className="min-h-[44px] md:min-h-0 inline-flex items-center gap-1.5 text-xs font-semibold text-[#85613E] hover:text-[#231F1D] underline underline-offset-4"
                         >
                           <MapPin className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
                           <span>View Church Location on Google Maps</span>
@@ -369,7 +378,7 @@ export const VisitModal: React.FC<VisitModalProps> = ({
                         <button
                           type="button"
                           onClick={handleCopyMapLink}
-                          className="inline-flex items-center gap-1 text-xs font-medium text-[#6D635B] hover:text-[#231F1D] cursor-pointer"
+                          className="min-h-[44px] md:min-h-0 inline-flex items-center gap-1 text-xs font-medium text-[#6D635B] hover:text-[#231F1D] cursor-pointer"
                         >
                           {copiedMapLink ? <Check className="w-3 h-3 text-emerald-700" /> : <Copy className="w-3 h-3" />}
                           <span>{copiedMapLink ? 'Copied' : 'Copy Link'}</span>
@@ -388,7 +397,7 @@ export const VisitModal: React.FC<VisitModalProps> = ({
                         type="text"
                         value={visitForm.name}
                         onChange={(e) => setVisitForm({ ...visitForm, name: e.target.value })}
-                        className="w-full px-3.5 py-2.5 text-sm border border-[#D4C9BA] focus:border-[#A07850] focus:outline-none"
+                        className="w-full min-h-[44px] px-3.5 py-2.5 text-base md:text-sm border border-[#D4C9BA] rounded-lg focus:border-[#A07850] focus:outline-none"
                         placeholder="Clara Dawson"
                       />
                       {visitErrors.name && (
@@ -405,7 +414,7 @@ export const VisitModal: React.FC<VisitModalProps> = ({
                         type="email"
                         value={visitForm.email}
                         onChange={(e) => setVisitForm({ ...visitForm, email: e.target.value })}
-                        className="w-full px-3.5 py-2.5 text-sm border border-[#D4C9BA] focus:border-[#A07850] focus:outline-none"
+                        className="w-full min-h-[44px] px-3.5 py-2.5 text-base md:text-sm border border-[#D4C9BA] rounded-lg focus:border-[#A07850] focus:outline-none"
                         placeholder="clara@example.com"
                       />
                       {visitErrors.email && (
@@ -423,7 +432,7 @@ export const VisitModal: React.FC<VisitModalProps> = ({
                         id="visit-service"
                         value={visitForm.serviceId}
                         onChange={(e) => setVisitForm({ ...visitForm, serviceId: e.target.value })}
-                        className="w-full px-3.5 py-2.5 text-sm border border-[#D4C9BA] bg-white focus:border-[#A07850] focus:outline-none"
+                        className="w-full min-h-[44px] px-3.5 py-2.5 text-base md:text-sm border border-[#D4C9BA] rounded-lg bg-white focus:border-[#A07850] focus:outline-none"
                       >
                         {church.services.map((svc) => (
                           <option key={svc.id} value={svc.id}>
@@ -445,7 +454,7 @@ export const VisitModal: React.FC<VisitModalProps> = ({
                         type="date"
                         value={visitForm.visitDate}
                         onChange={(e) => setVisitForm({ ...visitForm, visitDate: e.target.value })}
-                        className="w-full px-3.5 py-2.5 text-sm border border-[#D4C9BA] focus:border-[#A07850] focus:outline-none tabular-nums"
+                        className="w-full min-h-[44px] px-3.5 py-2.5 text-base md:text-sm border border-[#D4C9BA] rounded-lg focus:border-[#A07850] focus:outline-none tabular-nums"
                       />
                       {visitErrors.visitDate && (
                         <p className="mt-1 text-xs text-red-700">{visitErrors.visitDate}</p>
@@ -453,7 +462,7 @@ export const VisitModal: React.FC<VisitModalProps> = ({
                     </div>
                   </div>
 
-                  <div className="flex items-center gap-3 pt-1">
+                  <div className="flex items-center gap-3 min-h-[44px]">
                     <input
                       id="visit-childcare"
                       type="checkbox"
@@ -461,9 +470,9 @@ export const VisitModal: React.FC<VisitModalProps> = ({
                       onChange={(e) =>
                         setVisitForm({ ...visitForm, childcareNeeded: e.target.checked })
                       }
-                      className="w-4 h-4 accent-[#A07850]"
+                      className="w-5 h-5 accent-[#A07850] shrink-0"
                     />
-                    <label htmlFor="visit-childcare" className="text-sm text-[#4A433E]">
+                    <label htmlFor="visit-childcare" className="text-base md:text-sm text-[#4A433E] cursor-pointer">
                       I would like Sunday School information for children
                     </label>
                   </div>
@@ -477,7 +486,7 @@ export const VisitModal: React.FC<VisitModalProps> = ({
                       type="tel"
                       value={visitForm.phone}
                       onChange={(e) => setVisitForm({ ...visitForm, phone: e.target.value })}
-                      className="w-full px-3.5 py-2.5 text-sm border border-[#D4C9BA] focus:border-[#A07850] focus:outline-none tabular-nums"
+                      className="w-full min-h-[44px] px-3.5 py-2.5 text-base md:text-sm border border-[#D4C9BA] rounded-lg focus:border-[#A07850] focus:outline-none tabular-nums"
                       placeholder="For WhatsApp or callback"
                     />
                   </div>
@@ -491,7 +500,7 @@ export const VisitModal: React.FC<VisitModalProps> = ({
                       rows={3}
                       value={visitForm.notes}
                       onChange={(e) => setVisitForm({ ...visitForm, notes: e.target.value })}
-                      className="w-full px-3.5 py-2.5 text-sm border border-[#D4C9BA] focus:border-[#A07850] focus:outline-none"
+                      className="w-full px-3.5 py-2.5 text-base md:text-sm border border-[#D4C9BA] rounded-lg focus:border-[#A07850] focus:outline-none"
                       placeholder="Parking, accessibility, or group interests..."
                     />
                   </div>
@@ -502,7 +511,7 @@ export const VisitModal: React.FC<VisitModalProps> = ({
                     </p>
                   )}
 
-                  <div className="pt-2 flex justify-end gap-3">
+                  <div className="pt-2 flex flex-wrap justify-end gap-3">
                     <LiquidMetalButton
                       size="sm"
                       onClick={onClose}
@@ -556,7 +565,7 @@ export const VisitModal: React.FC<VisitModalProps> = ({
                       onChange={(e) => setPrayerHp(e.target.value)}
                     />
                   </div>
-                  <p className="text-sm text-[#4A433E]">
+                  <p className="text-base md:text-sm text-[#4A433E]">
                     Share a prayer intention with our pastors and church prayer fellowship.
                   </p>
 
@@ -571,7 +580,7 @@ export const VisitModal: React.FC<VisitModalProps> = ({
                         value={prayerForm.name}
                         onChange={(e) => setPrayerForm({ ...prayerForm, name: e.target.value })}
                         placeholder="Name or Anonymous"
-                        className="w-full px-3.5 py-2.5 text-sm border border-[#D4C9BA] focus:border-[#A07850] focus:outline-none"
+                        className="w-full min-h-[44px] px-3.5 py-2.5 text-base md:text-sm border border-[#D4C9BA] rounded-lg focus:border-[#A07850] focus:outline-none"
                       />
                       {prayerErrors.name && (
                         <p className="mt-1 text-xs text-red-700">{prayerErrors.name}</p>
@@ -588,7 +597,7 @@ export const VisitModal: React.FC<VisitModalProps> = ({
                         value={prayerForm.email}
                         onChange={(e) => setPrayerForm({ ...prayerForm, email: e.target.value })}
                         placeholder="For pastoral follow-up"
-                        className="w-full px-3.5 py-2.5 text-sm border border-[#D4C9BA] focus:border-[#A07850] focus:outline-none"
+                        className="w-full min-h-[44px] px-3.5 py-2.5 text-base md:text-sm border border-[#D4C9BA] rounded-lg focus:border-[#A07850] focus:outline-none"
                       />
                       {prayerErrors.email && (
                         <p className="mt-1 text-xs text-red-700">{prayerErrors.email}</p>
@@ -608,14 +617,14 @@ export const VisitModal: React.FC<VisitModalProps> = ({
                         setPrayerForm({ ...prayerForm, requestText: e.target.value })
                       }
                       placeholder="How may our church pray with you this week?"
-                      className="w-full px-3.5 py-2.5 text-sm border border-[#D4C9BA] focus:border-[#A07850] focus:outline-none"
+                      className="w-full px-3.5 py-2.5 text-base md:text-sm border border-[#D4C9BA] rounded-lg focus:border-[#A07850] focus:outline-none"
                     />
                     {prayerErrors.requestText && (
                       <p className="mt-1 text-xs text-red-700">{prayerErrors.requestText}</p>
                     )}
                   </div>
 
-                  <div className="flex items-center gap-3">
+                  <div className="flex items-center gap-3 min-h-[44px]">
                     <input
                       id="prayer-conf"
                       type="checkbox"
@@ -623,9 +632,9 @@ export const VisitModal: React.FC<VisitModalProps> = ({
                       onChange={(e) =>
                         setPrayerForm({ ...prayerForm, isConfidential: e.target.checked })
                       }
-                      className="w-4 h-4 accent-[#A07850]"
+                      className="w-5 h-5 accent-[#A07850] shrink-0"
                     />
-                    <label htmlFor="prayer-conf" className="text-sm text-[#4A433E]">
+                    <label htmlFor="prayer-conf" className="text-base md:text-sm text-[#4A433E] cursor-pointer">
                       Keep confidential (pastors only)
                     </label>
                   </div>
@@ -636,7 +645,7 @@ export const VisitModal: React.FC<VisitModalProps> = ({
                     </p>
                   )}
 
-                  <div className="pt-2 flex justify-end gap-3">
+                  <div className="pt-2 flex flex-wrap justify-end gap-3">
                     <LiquidMetalButton
                       size="sm"
                       onClick={onClose}
@@ -672,11 +681,11 @@ export const VisitModal: React.FC<VisitModalProps> = ({
               </div>
 
               {/* Option 1: In-Person Offerings */}
-              <div className="p-4 bg-[#F7F5F1] border border-[#E5DFD6] space-y-2">
+              <div className="p-4 bg-[#F7F5F1] border border-[#E5DFD6] rounded-xl space-y-2">
                 <p className="text-xs font-semibold uppercase tracking-[0.14em] text-[#85613E]">
                   1. In-Person Sunday &amp; Church Offerings
                 </p>
-                <p className="text-sm text-[#231F1D] leading-relaxed">
+                <p className="text-base md:text-sm text-[#231F1D] leading-relaxed">
                   Tithes and offerings may be given in person during{' '}
                   <strong>Sunday Worship ({sundayWorshipTime})</strong> at{' '}
                   {church.address}, or handed directly to the{' '}
@@ -686,7 +695,7 @@ export const VisitModal: React.FC<VisitModalProps> = ({
               </div>
 
               {/* Option 2: Official Bank Transfer / UPI */}
-              <div className="p-4 bg-white border border-[#E5DFD6] space-y-3">
+              <div className="p-4 bg-white border border-[#E5DFD6] rounded-xl space-y-3">
                 <div className="flex items-center gap-2">
                   <Landmark className="w-4 h-4 text-[#A07850]" aria-hidden="true" />
                   <p className="text-xs font-semibold uppercase tracking-[0.14em] text-[#85613E]">
@@ -727,7 +736,7 @@ export const VisitModal: React.FC<VisitModalProps> = ({
                                 church.givingAccountNumber!.trim()
                               )
                             }
-                            className="inline-flex items-center gap-1 px-2 py-0.5 text-[11px] font-medium text-[#85613E] border border-[#D4C9BA] hover:border-[#85613E] rounded cursor-pointer"
+                            className="inline-flex items-center gap-1 min-h-[44px] md:min-h-0 px-3 md:px-2 py-1 md:py-0.5 text-xs md:text-[11px] font-medium text-[#85613E] border border-[#D4C9BA] hover:border-[#85613E] rounded cursor-pointer"
                           >
                             {copiedField === 'account' ? (
                               <>
@@ -756,7 +765,7 @@ export const VisitModal: React.FC<VisitModalProps> = ({
                             onClick={() =>
                               handleCopyGivingField('ifsc', church.givingIfsc!.trim())
                             }
-                            className="inline-flex items-center gap-1 px-2 py-0.5 text-[11px] font-medium text-[#85613E] border border-[#D4C9BA] hover:border-[#85613E] rounded cursor-pointer"
+                            className="inline-flex items-center gap-1 min-h-[44px] md:min-h-0 px-3 md:px-2 py-1 md:py-0.5 text-xs md:text-[11px] font-medium text-[#85613E] border border-[#D4C9BA] hover:border-[#85613E] rounded cursor-pointer"
                           >
                             {copiedField === 'ifsc' ? (
                               <>
@@ -785,7 +794,7 @@ export const VisitModal: React.FC<VisitModalProps> = ({
                             onClick={() =>
                               handleCopyGivingField('upi', church.givingUpiId!.trim())
                             }
-                            className="inline-flex items-center gap-1 px-2 py-0.5 text-[11px] font-medium text-[#85613E] border border-[#D4C9BA] hover:border-[#85613E] rounded cursor-pointer"
+                            className="inline-flex items-center gap-1 min-h-[44px] md:min-h-0 px-3 md:px-2 py-1 md:py-0.5 text-xs md:text-[11px] font-medium text-[#85613E] border border-[#D4C9BA] hover:border-[#85613E] rounded cursor-pointer"
                           >
                             {copiedField === 'upi' ? (
                               <>
@@ -804,7 +813,7 @@ export const VisitModal: React.FC<VisitModalProps> = ({
                     )}
                   </div>
                 ) : (
-                  <p className="text-sm text-[#4A433E] leading-relaxed">
+                  <p className="text-base md:text-sm text-[#4A433E] leading-relaxed">
                     Official church bank account and UPI details are shared directly by the{' '}
                     <strong>Senior Pastor</strong> or <strong>Church Treasurer</strong> upon request, ensuring every contribution is safely received and receipted by {church.shortName || church.churchName}.
                   </p>
@@ -812,22 +821,22 @@ export const VisitModal: React.FC<VisitModalProps> = ({
               </div>
 
               {/* Security & Verification Notice */}
-              <div className="p-4 bg-[#FAF6EE] border border-[#D8C7AE] space-y-2.5">
+              <div className="p-4 bg-[#FAF6EE] border border-[#D8C7AE] rounded-xl space-y-2.5">
                 <div className="flex items-center gap-2 text-[#85613E]">
                   <ShieldCheck className="w-4 h-4 shrink-0" aria-hidden="true" />
                   <p className="text-xs font-semibold uppercase tracking-[0.12em]">
                     Verify Details Before Transferring
                   </p>
                 </div>
-                <p className="text-xs sm:text-[13px] text-[#4A433E] leading-relaxed">
+                <p className="text-base md:text-[13px] text-[#4A433E] leading-relaxed">
                   For your safety, please confirm bank account or UPI details directly with the{' '}
                   <strong>Senior Pastor</strong> or <strong>Church Treasurer</strong> before sending an online transfer, and request an acknowledgement for your tithe or offering.
                 </p>
 
-                <div className="pt-1 flex flex-wrap items-center gap-x-5 gap-y-2 text-xs text-[#231F1D] tabular-nums">
+                <div className="pt-1 flex flex-wrap items-center gap-x-5 gap-y-1 text-sm md:text-xs text-[#231F1D] tabular-nums">
                   <a
                     href={`tel:${church.phone.replace(/[^\d+]/g, '')}`}
-                    className="inline-flex items-center gap-1.5 font-medium hover:text-[#85613E]"
+                    className="min-h-[44px] md:min-h-0 inline-flex items-center gap-1.5 font-medium hover:text-[#85613E]"
                   >
                     <Phone className="w-3.5 h-3.5 text-[#A07850]" aria-hidden="true" />
                     <span>
@@ -837,7 +846,7 @@ export const VisitModal: React.FC<VisitModalProps> = ({
                   {church.secondaryPhone && (
                     <a
                       href={`tel:${church.secondaryPhone.replace(/[^\d+]/g, '')}`}
-                      className="inline-flex items-center gap-1.5 font-medium hover:text-[#85613E]"
+                      className="min-h-[44px] md:min-h-0 inline-flex items-center gap-1.5 font-medium hover:text-[#85613E]"
                     >
                       <Phone className="w-3.5 h-3.5 text-[#A07850]" aria-hidden="true" />
                       <span>Alt: {church.secondaryPhone}</span>
@@ -846,7 +855,7 @@ export const VisitModal: React.FC<VisitModalProps> = ({
                   {treasurerMember?.phone?.trim() && (
                     <a
                       href={`tel:${treasurerMember.phone.replace(/[^\d+]/g, '')}`}
-                      className="inline-flex items-center gap-1.5 font-medium hover:text-[#85613E]"
+                      className="min-h-[44px] md:min-h-0 inline-flex items-center gap-1.5 font-medium hover:text-[#85613E]"
                     >
                       <Phone className="w-3.5 h-3.5 text-[#A07850]" aria-hidden="true" />
                       <span>
@@ -856,7 +865,7 @@ export const VisitModal: React.FC<VisitModalProps> = ({
                   )}
                   <a
                     href={`mailto:${church.email}`}
-                    className="inline-flex items-center gap-1.5 font-medium hover:text-[#85613E]"
+                    className="min-h-[44px] md:min-h-0 inline-flex items-center gap-1.5 font-medium hover:text-[#85613E] break-all"
                   >
                     <Mail className="w-3.5 h-3.5 text-[#A07850]" aria-hidden="true" />
                     <span>{church.email}</span>
@@ -868,7 +877,7 @@ export const VisitModal: React.FC<VisitModalProps> = ({
                 <button
                   type="button"
                   onClick={() => setActiveTab('visit')}
-                  className="text-xs font-semibold text-[#85613E] hover:text-[#231F1D] underline underline-offset-4 cursor-pointer"
+                  className="min-h-[44px] md:min-h-0 inline-flex items-center text-sm md:text-xs font-semibold text-[#85613E] hover:text-[#231F1D] underline underline-offset-4 cursor-pointer"
                 >
                   Planning to attend Sunday Worship?
                 </button>

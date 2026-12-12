@@ -91,7 +91,7 @@ export const AboutFullSection: React.FC<AboutFullSectionProps> = ({
             <h1 className="font-display text-3xl sm:text-4xl lg:text-[44px] leading-[1.12] font-semibold text-[#1A1D2E]">
               About {church.churchName}
             </h1>
-            <p className="mt-2.5 text-sm sm:text-base text-[#252A3D] max-w-2xl leading-relaxed">
+            <p className="mt-2.5 text-base text-[#252A3D] max-w-2xl leading-relaxed">
               Explore our Pentecostal heritage in Athinilam since {church.foundedYear} and the Biblical convictions that anchor our worship and church family.
             </p>
           </div>
@@ -99,14 +99,14 @@ export const AboutFullSection: React.FC<AboutFullSectionProps> = ({
           <div
             role="tablist"
             aria-label="About church full view tabs"
-            className="inline-flex items-center gap-1 p-1.5 bg-white/88 backdrop-blur-md border border-[#1A1D2E]/12 rounded-2xl shadow-xs self-start lg:self-auto"
+            className="inline-flex flex-wrap items-center gap-1 p-1.5 bg-white/88 backdrop-blur-md border border-[#1A1D2E]/12 rounded-2xl shadow-xs self-start lg:self-auto"
           >
             <button
               type="button"
               role="tab"
               aria-selected={aboutTab === 'history'}
               onClick={() => setAboutTab('history')}
-              className={`px-5 py-2 text-xs font-semibold uppercase tracking-[0.12em] rounded-xl transition-colors whitespace-nowrap cursor-pointer ${
+              className={`min-h-[44px] md:min-h-0 px-4 sm:px-5 py-2 text-xs font-semibold uppercase tracking-[0.12em] rounded-xl transition-colors whitespace-nowrap cursor-pointer ${
                 aboutTab === 'history'
                   ? 'bg-[#1A1D2E] text-white shadow-xs'
                   : 'text-[#32384F] hover:text-[#1A1D2E] hover:bg-[#EEF1FF]/70'
@@ -119,7 +119,7 @@ export const AboutFullSection: React.FC<AboutFullSectionProps> = ({
               role="tab"
               aria-selected={aboutTab === 'beliefs'}
               onClick={() => setAboutTab('beliefs')}
-              className={`px-5 py-2 text-xs font-semibold uppercase tracking-[0.12em] rounded-xl transition-colors whitespace-nowrap cursor-pointer ${
+              className={`min-h-[44px] md:min-h-0 px-4 sm:px-5 py-2 text-xs font-semibold uppercase tracking-[0.12em] rounded-xl transition-colors whitespace-nowrap cursor-pointer ${
                 aboutTab === 'beliefs'
                   ? 'bg-[#1A1D2E] text-white shadow-xs'
                   : 'text-[#32384F] hover:text-[#1A1D2E] hover:bg-[#EEF1FF]/70'
@@ -152,7 +152,7 @@ export const AboutFullSection: React.FC<AboutFullSectionProps> = ({
                   <p className="text-base text-[#252A3D] leading-relaxed">
                     {church.welcomeBody}
                   </p>
-                  <p className="text-sm sm:text-[15px] text-[#32384F] leading-relaxed">
+                  <p className="text-base md:text-[15px] text-[#32384F] leading-relaxed">
                     Founded in {church.foundedYear} in Athinilam, Wayanad, our church has gathered across generations for Spirit-led Malayalam Sunday worship (8:30 AM – 11:30 AM), Children’s Sunday School (11:45 AM – 12:30 PM), Tuesday Ladies Prayer, Wednesday home cottage meetings, and Friday fasting prayer.
                   </p>
                   <div className="pt-2 flex flex-wrap gap-3">
@@ -179,7 +179,7 @@ export const AboutFullSection: React.FC<AboutFullSectionProps> = ({
                 <h3 className="mt-2 font-display text-xl font-semibold text-[#1A1D2E]">
                   Rooted in Athinilam
                 </h3>
-                <p className="mt-2 text-sm text-[#32384F] leading-relaxed">
+                <p className="mt-2 text-base md:text-sm text-[#32384F] leading-relaxed">
                   Established in Athinilam as a Pentecostal church anchored in prayer, Scripture, and Spirit-led worship.
                 </p>
               </article>
@@ -191,7 +191,7 @@ export const AboutFullSection: React.FC<AboutFullSectionProps> = ({
                 <h3 className="mt-2 font-display text-xl font-semibold text-[#1A1D2E]">
                   Close-Knit Church Family
                 </h3>
-                <p className="mt-2 text-sm text-[#32384F] leading-relaxed">
+                <p className="mt-2 text-base md:text-sm text-[#32384F] leading-relaxed">
                   Growing together in faith while rotating midweek Wednesday night cottage meetings across member homes.
                 </p>
               </article>
@@ -203,7 +203,7 @@ export const AboutFullSection: React.FC<AboutFullSectionProps> = ({
                 <h3 className="mt-2 font-display text-xl font-semibold text-[#1A1D2E]">
                   “{church.motto}”
                 </h3>
-                <p className="mt-2 text-sm text-[#32384F] leading-relaxed">
+                <p className="mt-2 text-base md:text-sm text-[#32384F] leading-relaxed">
                   1 Corinthians 1:23–24 guides every Sunday message, fellowship meal, and community outreach.
                 </p>
               </article>
@@ -218,7 +218,7 @@ export const AboutFullSection: React.FC<AboutFullSectionProps> = ({
               <h2 className="mt-1.5 font-display text-2xl sm:text-3xl font-semibold text-[#1A1D2E]">
                 What We Believe at {church.shortName || church.churchName}
               </h2>
-              <p className="mt-2 text-sm sm:text-base text-[#252A3D] leading-relaxed max-w-3xl">
+              <p className="mt-2 text-base text-[#252A3D] leading-relaxed max-w-3xl">
                 Our faith and worship are centered on Jesus Christ crucified and risen, the authority of Holy Scripture, and the active fellowship of the Holy Spirit.
               </p>
             </div>
@@ -236,7 +236,7 @@ export const AboutFullSection: React.FC<AboutFullSectionProps> = ({
                     <h3 className="mt-1.5 font-display text-2xl font-semibold text-[#1A1D2E]">
                       {belief.title}
                     </h3>
-                    <p className="mt-2.5 text-sm text-[#32384F] leading-relaxed">
+                    <p className="mt-2.5 text-base md:text-sm text-[#32384F] leading-relaxed">
                       {belief.body}
                     </p>
                   </div>
@@ -299,7 +299,7 @@ export const MinistriesFullSection: React.FC<MinistriesFullSectionProps> = ({
             <h1 className="mt-1.5 font-display text-3xl sm:text-4xl lg:text-[42px] font-semibold text-[#1A1D2E]">
               Prayer &amp; Fellowship Ministries
             </h1>
-            <p className="mt-2 text-sm sm:text-base text-[#252A3D] max-w-2xl leading-relaxed">
+            <p className="mt-2 text-base text-[#252A3D] max-w-2xl leading-relaxed">
               Join our weekly Malayalam church prayer gatherings, Wednesday rotating cottage meetings, Sunday School, and monthly youth fellowship.
             </p>
           </div>
@@ -326,7 +326,7 @@ export const MinistriesFullSection: React.FC<MinistriesFullSectionProps> = ({
                 <h2 className="mt-2 font-display text-2xl font-semibold text-[#1A1D2E]">
                   {grp.name}
                 </h2>
-                <div className="mt-3 space-y-1.5 text-xs text-[#32384F]">
+                <div className="mt-3 space-y-1.5 text-sm md:text-xs text-[#32384F]">
                   <p className="inline-flex items-center gap-1.5 font-semibold text-[#1A1D2E]">
                     <Clock className="w-3.5 h-3.5 text-[#85613E]" aria-hidden="true" />
                     <span>{grp.schedule}</span>
@@ -339,7 +339,7 @@ export const MinistriesFullSection: React.FC<MinistriesFullSectionProps> = ({
                     </span>
                   </p>
                 </div>
-                <p className="mt-3.5 text-sm text-[#252A3D] leading-relaxed">
+                <p className="mt-3.5 text-base md:text-sm text-[#252A3D] leading-relaxed">
                   {grp.description}
                 </p>
               </div>
@@ -352,7 +352,7 @@ export const MinistriesFullSection: React.FC<MinistriesFullSectionProps> = ({
                   )}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="inline-flex items-center gap-1.5 text-xs font-semibold uppercase tracking-[0.12em] text-[#6B4C2E] hover:text-[#1A1D2E]"
+                  className="inline-flex items-center gap-1.5 min-h-[44px] md:min-h-0 py-1 text-xs font-semibold uppercase tracking-[0.12em] text-[#6B4C2E] hover:text-[#1A1D2E]"
                 >
                   <span>Ask Fellowship Details</span>
                   <ExternalLink className="w-3.5 h-3.5" aria-hidden="true" />
@@ -366,7 +366,7 @@ export const MinistriesFullSection: React.FC<MinistriesFullSectionProps> = ({
           <button
             type="button"
             onClick={onOpenSchedule}
-            className="inline-flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.13em] text-[#1A1D2E] hover:text-[#4A5CE2] cursor-pointer"
+            className="inline-flex items-center gap-2 min-h-[44px] md:min-h-0 py-1 text-xs font-semibold uppercase tracking-[0.13em] text-[#1A1D2E] hover:text-[#4A5CE2] cursor-pointer"
           >
             <Users className="w-4 h-4 text-[#6B4C2E]" aria-hidden="true" />
             <span>Open Full Weekly Schedule</span>
@@ -422,13 +422,13 @@ export const SermonsFullSection: React.FC<SermonsFullSectionProps> = ({
           <h1 className="font-display text-3xl sm:text-4xl lg:text-[44px] font-semibold text-[#1A1D2E]">
             Watch Sermons &amp; Worship Stream
           </h1>
-          <p className="mt-2 text-sm sm:text-base text-[#252A3D] max-w-2xl leading-relaxed">
+          <p className="mt-2 text-base text-[#252A3D] max-w-2xl leading-relaxed">
             Listen to weekly Malayalam sermons, Wednesday cottage meeting Bible reflections, and Sunday worship livestreams.
           </p>
         </div>
 
         {/* Widescreen Livestream / Active Sermon Banner */}
-        <div className="relative aspect-[16/7] min-h-[260px] rounded-3xl overflow-hidden bg-[#161311] shadow-xl">
+        <div className="relative aspect-[4/3] sm:aspect-[16/7] min-h-[260px] rounded-3xl overflow-hidden bg-[#161311] shadow-xl">
           <img
             src={CHURCH_IMAGES.heroSanctuary}
             alt="Sunday Worship Livestream at the church"
@@ -527,7 +527,7 @@ export const SermonsFullSection: React.FC<SermonsFullSectionProps> = ({
                   <h3 className="mt-1.5 font-display text-2xl font-semibold text-[#1A1D2E]">
                     {res.title}
                   </h3>
-                  <p className="mt-2 text-sm text-[#32384F] leading-relaxed">
+                  <p className="mt-2 text-base md:text-sm text-[#32384F] leading-relaxed">
                     {res.summaryNotes}
                   </p>
                 </div>
@@ -551,7 +551,7 @@ export const SermonsFullSection: React.FC<SermonsFullSectionProps> = ({
           <button
             type="button"
             onClick={onOpenResourcesSection}
-            className="inline-flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.13em] text-[#1A1D2E] hover:text-[#4A5CE2] cursor-pointer"
+            className="inline-flex items-center gap-2 min-h-[44px] md:min-h-0 py-1 text-xs font-semibold uppercase tracking-[0.13em] text-[#1A1D2E] hover:text-[#4A5CE2] cursor-pointer"
           >
             <BookOpen className="w-4 h-4 text-[#6B4C2E]" aria-hidden="true" />
             <span>View Popular Resources on Home</span>

@@ -14,10 +14,32 @@
 @layer base {
   html {
     font-family: var(--font-sans);
+    font-size: 16px;
     color: #231F1D;
     background-color: #FFFFFF;
+    overflow-x: clip;
+    max-width: 100%;
+    -webkit-text-size-adjust: 100%;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
+  }
+
+  body {
+    font-size: 16px;
+    overflow-x: clip;
+    max-width: 100%;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  img,
+  picture,
+  video,
+  canvas,
+  svg,
+  iframe,
+  embed,
+  object {
+    max-width: 100%;
   }
 
   h1, h2, h3, .font-display {
@@ -170,12 +192,23 @@
     pointer-events: none;
   }
 
-  .nav-link-fx:hover,
+  @media (hover: hover) and (pointer: fine) {
+    .nav-link-fx:hover,
+    .nav-link-fx[aria-expanded="true"] {
+      transform: translateY(-1px);
+    }
+
+    .nav-link-fx:hover::after,
+    .nav-link-fx[aria-expanded="true"]::after,
+    .nav-link-fx:focus-visible::after {
+      transform: scaleX(1);
+    }
+  }
+
   .nav-link-fx[aria-expanded="true"] {
     transform: translateY(-1px);
   }
 
-  .nav-link-fx:hover::after,
   .nav-link-fx[aria-expanded="true"]::after,
   .nav-link-fx:focus-visible::after {
     transform: scaleX(1);
@@ -219,13 +252,15 @@
       transform 220ms cubic-bezier(0.16, 1, 0.3, 1);
   }
 
-  .nav-dropdown-item:hover {
-    transform: translateX(3px);
-  }
+  @media (hover: hover) and (pointer: fine) {
+    .nav-dropdown-item:hover {
+      transform: translateX(3px);
+    }
 
-  .nav-dropdown-item:hover::before {
-    opacity: 1;
-    transform: scaleY(1);
+    .nav-dropdown-item:hover::before {
+      opacity: 1;
+      transform: scaleY(1);
+    }
   }
 
   @keyframes mesh-drift-fallback {

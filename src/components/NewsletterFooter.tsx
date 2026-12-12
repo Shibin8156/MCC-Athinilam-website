@@ -6,9 +6,11 @@ import {
   CheckCircle2,
   Copy,
   HeartHandshake,
+  Lock,
   Mail,
   MapPin,
   Phone,
+  ShieldCheck,
 } from 'lucide-react';
 import { ChurchConfig } from '../types/church';
 import {
@@ -22,21 +24,25 @@ import { LiquidMetalButton } from './ui/liquid-metal-button';
 
 interface NewsletterFooterProps {
   church: ChurchConfig;
+  isAdminSignedIn?: boolean;
   onOpenGiving: () => void;
   onOpenVisit: () => void;
   onOpenLocation: () => void;
   onOpenPrayer: () => void;
   onOpenAbout: () => void;
+  onOpenAdmin: () => void;
   onNavigateHomeSection?: (hash: string) => void;
 }
 
 export const NewsletterFooter: React.FC<NewsletterFooterProps> = ({
   church,
+  isAdminSignedIn = false,
   onOpenGiving,
   onOpenVisit,
   onOpenLocation,
   onOpenPrayer,
   onOpenAbout,
+  onOpenAdmin,
   onNavigateHomeSection,
 }) => {
   const [email, setEmail] = useState('');
@@ -110,7 +116,7 @@ export const NewsletterFooter: React.FC<NewsletterFooterProps> = ({
               <h2 className="mt-4 font-sans text-xl sm:text-[22px] font-bold tracking-tight text-white">
                 {`Visit ${church.shortName || church.churchName}`}
               </h2>
-              <p className="mt-1.5 text-[13px] text-white/80 leading-relaxed">
+              <p className="mt-1.5 text-base lg:text-[13px] text-white/80 leading-relaxed">
                 {church.address}
               </p>
 
@@ -141,11 +147,11 @@ export const NewsletterFooter: React.FC<NewsletterFooterProps> = ({
               </div>
             </div>
 
-            <div className="mt-5 pt-3.5 border-t border-white/12 flex flex-wrap items-center gap-5 text-xs font-medium text-white/85">
+            <div className="mt-5 pt-3.5 border-t border-white/12 flex flex-wrap items-center gap-4 lg:gap-5 text-sm lg:text-xs font-medium text-white/85">
               <button
                 type="button"
                 onClick={onOpenLocation}
-                className="inline-flex items-center gap-1.5 hover:text-white transition-colors cursor-pointer whitespace-nowrap focus-visible:outline-none focus-visible:underline"
+                className="min-h-[44px] lg:min-h-0 inline-flex items-center gap-1.5 hover:text-white transition-colors cursor-pointer whitespace-nowrap focus-visible:outline-none focus-visible:underline"
               >
                 <MapPin className="w-3.5 h-3.5 text-[#A7C7BC]" aria-hidden="true" />
                 <span>Interactive map</span>
@@ -154,7 +160,7 @@ export const NewsletterFooter: React.FC<NewsletterFooterProps> = ({
               <button
                 type="button"
                 onClick={handleCopyMapsLink}
-                className="inline-flex items-center gap-1.5 hover:text-white transition-colors cursor-pointer whitespace-nowrap focus-visible:outline-none focus-visible:underline"
+                className="min-h-[44px] lg:min-h-0 inline-flex items-center gap-1.5 hover:text-white transition-colors cursor-pointer whitespace-nowrap focus-visible:outline-none focus-visible:underline"
               >
                 {copiedLocation ? (
                   <>
@@ -181,7 +187,7 @@ export const NewsletterFooter: React.FC<NewsletterFooterProps> = ({
               <h2 className="mt-4 font-sans text-xl sm:text-[22px] font-bold tracking-tight text-[#1A1E1C]">
                 Get church updates
               </h2>
-              <p className="mt-1.5 text-[13px] text-[#4F5752] leading-relaxed max-w-md">
+              <p className="mt-1.5 text-base lg:text-[13px] text-[#4F5752] leading-relaxed max-w-md">
                 Receive church notices, meeting updates, and news about upcoming gatherings by email.
               </p>
             </div>
@@ -206,7 +212,7 @@ export const NewsletterFooter: React.FC<NewsletterFooterProps> = ({
                   <button
                     type="button"
                     onClick={() => setSubscribedEmail('')}
-                    className="text-xs font-semibold text-[#10322A] hover:underline shrink-0 cursor-pointer"
+                    className="min-h-[44px] lg:min-h-0 inline-flex items-center text-xs font-semibold text-[#10322A] hover:underline shrink-0 cursor-pointer"
                   >
                     Add another
                   </button>
@@ -222,6 +228,7 @@ export const NewsletterFooter: React.FC<NewsletterFooterProps> = ({
                       autoComplete="off"
                       value={honeypot}
                       onChange={(e) => setHoneypot(e.target.value)}
+                      className="w-px h-px p-0 border-0"
                     />
                   </div>
 
@@ -244,7 +251,7 @@ export const NewsletterFooter: React.FC<NewsletterFooterProps> = ({
                       placeholder="you@example.com"
                       aria-invalid={Boolean(error)}
                       aria-describedby={error ? 'newsletter-error' : undefined}
-                      className="flex-1 min-w-0 px-3.5 py-2 text-[13px] bg-white text-[#1A1E1C] placeholder:text-[#7C847E] rounded-xl border border-[#D4D8D2] focus:outline-none focus:ring-2 focus:ring-[#10322A]/25 focus:border-[#10322A]"
+                      className="flex-1 min-w-0 min-h-[44px] lg:min-h-0 px-3.5 py-2.5 lg:py-2 text-base lg:text-[13px] bg-white text-[#1A1E1C] placeholder:text-[#7C847E] rounded-xl border border-[#D4D8D2] focus:outline-none focus:ring-2 focus:ring-[#10322A]/25 focus:border-[#10322A]"
                     />
                     <LiquidMetalButton
                       size="sm"
@@ -295,18 +302,18 @@ export const NewsletterFooter: React.FC<NewsletterFooterProps> = ({
               </p>
             </div>
 
-            <p className="mt-3 text-xs font-semibold text-[#10322A]">
+            <p className="mt-3 text-sm md:text-xs font-semibold text-[#10322A]">
               {church.malayalamName}
             </p>
-            <p className="mt-1 text-xs font-medium text-[#2E3446]">
+            <p className="mt-1 text-sm md:text-xs font-medium text-[#2E3446]">
               {church.denomination}
             </p>
             <button
               type="button"
               onClick={onOpenGiving}
-              className="mt-3 inline-flex items-center gap-1.5 text-xs font-medium text-[#2A2F42] hover:text-[#10322A] transition-colors cursor-pointer whitespace-nowrap"
+              className="mt-1.5 md:mt-3 min-h-[44px] md:min-h-0 inline-flex items-center gap-1.5 text-sm md:text-xs font-medium text-[#2A2F42] hover:text-[#10322A] transition-colors cursor-pointer whitespace-nowrap"
             >
-              <HeartHandshake className="w-3.5 h-3.5 text-[#2A2F42]" aria-hidden="true" />
+              <HeartHandshake className="w-4 h-4 md:w-3.5 md:h-3.5 text-[#2A2F42]" aria-hidden="true" />
               <span>Tithes & offerings</span>
             </button>
           </div>
@@ -316,14 +323,14 @@ export const NewsletterFooter: React.FC<NewsletterFooterProps> = ({
             <h3 className="text-[11px] font-sans font-bold uppercase tracking-[0.14em] text-[#2B3144] mb-3">
               CONTACT
             </h3>
-            <p className="text-sm text-[#262B3C] leading-relaxed mb-4 max-w-xs">
+            <p className="text-base md:text-sm text-[#262B3C] leading-relaxed mb-3 md:mb-4 max-w-xs">
               Call or email the church with questions about visiting, meetings, or prayer.
             </p>
-            <div className="space-y-2.5 text-sm font-medium text-[#1A211E] tabular-nums">
+            <div className="space-y-0.5 md:space-y-2.5 text-base md:text-sm font-medium text-[#1A211E] tabular-nums">
               <div>
                 <a
                   href={`tel:${church.phone.replace(/[^\d+]/g, '')}`}
-                  className="inline-flex items-center gap-2.5 hover:text-[#10322A] transition-colors"
+                  className="min-h-[44px] md:min-h-0 inline-flex items-center gap-2.5 hover:text-[#10322A] transition-colors"
                 >
                   <Phone className="w-4 h-4 text-[#10322A] shrink-0" aria-hidden="true" />
                   <span>{church.phone}</span>
@@ -333,7 +340,7 @@ export const NewsletterFooter: React.FC<NewsletterFooterProps> = ({
                 <div>
                   <a
                     href={`tel:${church.secondaryPhone.replace(/[^\d+]/g, '')}`}
-                    className="inline-flex items-center gap-2.5 hover:text-[#10322A] transition-colors"
+                    className="min-h-[44px] md:min-h-0 inline-flex items-center gap-2.5 hover:text-[#10322A] transition-colors"
                   >
                     <Phone className="w-4 h-4 text-[#10322A] shrink-0" aria-hidden="true" />
                     <span>{church.secondaryPhone}</span>
@@ -343,7 +350,7 @@ export const NewsletterFooter: React.FC<NewsletterFooterProps> = ({
               <div>
                 <a
                   href={`mailto:${church.email}`}
-                  className="inline-flex items-center gap-2.5 hover:text-[#10322A] transition-colors break-all"
+                  className="min-h-[44px] md:min-h-0 inline-flex items-center gap-2.5 hover:text-[#10322A] transition-colors break-all"
                 >
                   <Mail className="w-4 h-4 text-[#10322A] shrink-0" aria-hidden="true" />
                   <span>{church.email}</span>
@@ -359,12 +366,12 @@ export const NewsletterFooter: React.FC<NewsletterFooterProps> = ({
             </h3>
             <nav
               aria-label="Footer church pages"
-              className="grid grid-cols-2 gap-x-8 gap-y-2.5 text-sm font-medium text-[#1F2433]"
+              className="grid grid-cols-2 gap-x-4 sm:gap-x-8 gap-y-0.5 md:gap-y-2.5 text-base md:text-sm font-medium text-[#1F2433]"
             >
               <button
                 type="button"
                 onClick={onOpenAbout}
-                className="text-left hover:text-[#10322A] transition-colors cursor-pointer"
+                className="min-h-[44px] md:min-h-0 inline-flex items-center text-left hover:text-[#10322A] transition-colors cursor-pointer"
               >
                 About the church
               </button>
@@ -376,7 +383,7 @@ export const NewsletterFooter: React.FC<NewsletterFooterProps> = ({
                     onNavigateHomeSection('#services');
                   }
                 }}
-                className="hover:text-[#10322A] transition-colors"
+                className="min-h-[44px] md:min-h-0 inline-flex items-center hover:text-[#10322A] transition-colors"
               >
                 Worship & ministries
               </a>
@@ -389,14 +396,14 @@ export const NewsletterFooter: React.FC<NewsletterFooterProps> = ({
                     onNavigateHomeSection('#services');
                   }
                 }}
-                className="hover:text-[#10322A] transition-colors"
+                className="min-h-[44px] md:min-h-0 inline-flex items-center hover:text-[#10322A] transition-colors"
               >
                 Events
               </a>
               <button
                 type="button"
                 onClick={onOpenPrayer}
-                className="text-left hover:text-[#10322A] transition-colors cursor-pointer"
+                className="min-h-[44px] md:min-h-0 inline-flex items-center text-left hover:text-[#10322A] transition-colors cursor-pointer"
               >
                 Request prayer
               </button>
@@ -409,7 +416,7 @@ export const NewsletterFooter: React.FC<NewsletterFooterProps> = ({
                     onNavigateHomeSection('#media');
                   }
                 }}
-                className="hover:text-[#10322A] transition-colors"
+                className="min-h-[44px] md:min-h-0 inline-flex items-center hover:text-[#10322A] transition-colors"
               >
                 Sermons
               </a>
@@ -421,7 +428,7 @@ export const NewsletterFooter: React.FC<NewsletterFooterProps> = ({
                     onNavigateHomeSection('#gallery');
                   }
                 }}
-                className="hover:text-[#10322A] transition-colors"
+                className="min-h-[44px] md:min-h-0 inline-flex items-center hover:text-[#10322A] transition-colors"
               >
                 Photo gallery
               </a>
@@ -434,7 +441,7 @@ export const NewsletterFooter: React.FC<NewsletterFooterProps> = ({
                     onNavigateHomeSection('#media');
                   }
                 }}
-                className="hover:text-[#10322A] transition-colors"
+                className="min-h-[44px] md:min-h-0 inline-flex items-center hover:text-[#10322A] transition-colors"
               >
                 Media & resources
               </a>
@@ -446,7 +453,7 @@ export const NewsletterFooter: React.FC<NewsletterFooterProps> = ({
                     onNavigateHomeSection('#committee');
                   }
                 }}
-                className="hover:text-[#10322A] transition-colors"
+                className="min-h-[44px] md:min-h-0 inline-flex items-center hover:text-[#10322A] transition-colors"
               >
                 Church committee
               </a>
@@ -454,11 +461,24 @@ export const NewsletterFooter: React.FC<NewsletterFooterProps> = ({
           </div>
         </div>
 
-        {/* Bottom Copyright Strip */}
-        <div className="pt-6 flex items-center justify-center sm:justify-start text-xs font-medium text-[#2A2F42]">
-          <p>
+        {/* Bottom Copyright & Admin Portal Strip */}
+        <div className="pt-6 flex flex-col sm:flex-row items-center justify-between gap-3 text-sm sm:text-xs font-medium text-[#2A2F42]">
+          <p className="text-center sm:text-left">
             © {new Date().getFullYear()} {church.churchName} · Est. {church.foundedYear}
           </p>
+
+          <button
+            type="button"
+            onClick={onOpenAdmin}
+            className="min-h-[44px] md:min-h-0 inline-flex items-center gap-1.5 px-3.5 py-2 md:py-1.5 rounded-full bg-white/75 hover:bg-white border border-[#1A1D2E]/12 hover:border-[#10322A]/35 text-[#2A2F42] hover:text-[#10322A] shadow-2xs transition-colors cursor-pointer whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#10322A]/35"
+          >
+            {isAdminSignedIn ? (
+              <ShieldCheck className="w-3.5 h-3.5 text-[#10322A]" aria-hidden="true" />
+            ) : (
+              <Lock className="w-3.5 h-3.5 text-[#2A2F42]" aria-hidden="true" />
+            )}
+            <span>{isAdminSignedIn ? 'Admin Portal (Signed In)' : 'Admin Portal'}</span>
+          </button>
         </div>
       </div>
     </footer>

@@ -56,7 +56,7 @@ export const WhatToExpectSection: React.FC<WhatToExpectSectionProps> = ({
           <h2 className="font-serif text-3xl sm:text-4xl lg:text-[42px] font-normal text-[#1A1D2E]">
             New Here? What to Expect
           </h2>
-          <p className="mt-3 text-sm sm:text-[15px] text-[#252A3D] leading-relaxed">
+          <p className="mt-3 text-base md:text-[15px] text-[#252A3D] leading-relaxed">
             Whether you are visiting Athinilam for a Sunday or searching for a home church family, you are warmly welcome just as you are.
           </p>
           <EditorialArchRule className="mt-5" />
@@ -89,7 +89,7 @@ export const WhatToExpectSection: React.FC<WhatToExpectSectionProps> = ({
                   <h3 className="mt-2 font-serif text-2xl text-[#1A1D2E] leading-snug">
                     {card.title}
                   </h3>
-                  <p className="mt-2.5 text-sm text-[#2A2E42] leading-relaxed">
+                  <p className="mt-2.5 text-base md:text-sm text-[#2A2E42] leading-relaxed">
                     {card.body}
                   </p>
                 </div>

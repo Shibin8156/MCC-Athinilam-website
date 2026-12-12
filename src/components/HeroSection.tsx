@@ -14,7 +14,7 @@ export const HeroSection: React.FC<HeroSectionProps> = ({ church }) => {
   return (
     <section id="top" className="relative bg-transparent">
       {/* Full-bleed Church Hero Stage */}
-      <div className="relative bg-[#1B1510] min-h-[590px] sm:min-h-[660px] lg:min-h-[740px] flex items-center overflow-hidden rounded-b-[2rem] lg:rounded-b-[2.75rem] shadow-lg">
+      <div className="relative bg-[#1B1510] min-h-[520px] sm:min-h-[660px] lg:min-h-[740px] flex items-center overflow-hidden rounded-b-[2rem] lg:rounded-b-[2.75rem] shadow-lg">
         <img
           src={CHURCH_IMAGES.heroSanctuary}
           alt={`${church.churchName} worship hall with open Bible on wooden lectern`}
@@ -85,7 +85,7 @@ export const HeroSection: React.FC<HeroSectionProps> = ({ church }) => {
                 <p className="mt-0.5 font-display text-lg sm:text-[21px] font-semibold tracking-tight leading-snug text-[#1D1D1F] tabular-nums">
                   {sundayWorship}
                 </p>
-                <p className="mt-1 text-xs text-[#424863]">
+                <p className="mt-1 text-sm md:text-xs text-[#424863]">
                   <span>Malayalam Service</span>
                   <span aria-hidden="true" className="mx-1.5 text-[#8A92B2]">·</span>
                   <span>Main Church</span>
@@ -105,7 +105,7 @@ export const HeroSection: React.FC<HeroSectionProps> = ({ church }) => {
                 <p className="mt-0.5 font-display text-lg sm:text-[21px] font-semibold tracking-tight leading-snug text-[#1D1D1F] tabular-nums">
                   {sundaySchool}
                 </p>
-                <p className="mt-1 text-xs text-[#424863]">
+                <p className="mt-1 text-sm md:text-xs text-[#424863]">
                   <span>Children &amp; Youth</span>
                   <span aria-hidden="true" className="mx-1.5 text-[#8A92B2]">·</span>
                   <span>Church Hall</span>
@@ -125,16 +125,16 @@ export const HeroSection: React.FC<HeroSectionProps> = ({ church }) => {
                 <p className="mt-0.5 font-display text-lg sm:text-[21px] font-semibold tracking-tight leading-snug text-[#1D1D1F]">
                   Pr. Jose CM
                 </p>
-                <p className="mt-1 text-xs text-[#424863]">
+                <div className="mt-1 flex flex-wrap items-center gap-x-1.5 text-sm md:text-xs text-[#424863]">
                   <a
                     href={`tel:${church.phone.replace(/\s+/g, '')}`}
-                    className="font-medium text-[#3544B3] hover:text-[#1D1D1F] transition-colors tabular-nums"
+                    className="min-h-[44px] md:min-h-0 inline-flex items-center font-medium text-[#3544B3] hover:text-[#1D1D1F] transition-colors tabular-nums"
                   >
                     {church.phone}
                   </a>
-                  <span aria-hidden="true" className="mx-1.5 text-[#8A92B2]">·</span>
+                  <span aria-hidden="true" className="text-[#8A92B2]">·</span>
                   <span>Est. {church.foundedYear}</span>
-                </p>
+                </div>
               </div>
             </div>
           </div>

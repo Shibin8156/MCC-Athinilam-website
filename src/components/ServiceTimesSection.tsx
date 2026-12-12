@@ -151,7 +151,7 @@ export const ServiceTimesSection: React.FC<ServiceTimesSectionProps> = ({
           <HeadingTag className="font-serif text-3xl sm:text-4xl lg:text-[44px] font-normal tracking-tight text-white">
             Sunday & Weekly Meeting Times
           </HeadingTag>
-          <p className="mt-3 text-sm sm:text-[15px] text-white/78 leading-relaxed">
+          <p className="mt-3 text-base md:text-[15px] text-white/78 leading-relaxed">
             Auto-updated weekly schedule and special church events in Indian Standard Time—save any gathering directly to your calendar or RSVP.
           </p>
           <EditorialArchRule className="mt-5" />
@@ -162,7 +162,7 @@ export const ServiceTimesSection: React.FC<ServiceTimesSectionProps> = ({
           <div
             role="tablist"
             aria-label="Filter worship, prayer schedule, and special events"
-            className="inline-flex flex-wrap items-center justify-center gap-1 p-1.5 bg-white/[0.06] backdrop-blur-md border border-white/15 rounded-2xl"
+            className="inline-flex flex-wrap items-center justify-center gap-1.5 md:gap-1 p-1.5 bg-white/[0.06] backdrop-blur-md border border-white/15 rounded-2xl max-w-full"
           >
             {UNIFIED_CATEGORIES.map((category) => {
               const active = activeCategory === category;
@@ -177,7 +177,7 @@ export const ServiceTimesSection: React.FC<ServiceTimesSectionProps> = ({
                   role="tab"
                   aria-selected={active}
                   onClick={() => setActiveCategory(category)}
-                  className={`px-4 py-1.5 text-xs font-medium rounded-xl transition-all duration-200 whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#D4B48E] ${
+                  className={`min-h-[44px] md:min-h-0 px-3.5 md:px-4 py-2 md:py-1.5 text-sm md:text-xs font-medium rounded-xl transition-all duration-200 whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#D4B48E] ${
                     active
                       ? 'bg-[#A07850] text-white shadow-xs'
                       : 'text-white/75 hover:text-white hover:bg-white/10'
@@ -196,7 +196,7 @@ export const ServiceTimesSection: React.FC<ServiceTimesSectionProps> = ({
             <p className="font-serif text-2xl text-white">
               No upcoming special events posted
             </p>
-            <p className="mt-2 text-sm text-white/75 leading-relaxed">
+            <p className="mt-2 text-base md:text-sm text-white/75 leading-relaxed">
               Regular weekly services are always running under All. Church leadership can add special conferences or conventions in the Events tab.
             </p>
             <div className="mt-6 flex flex-wrap justify-center gap-3">
@@ -281,7 +281,7 @@ export const ServiceTimesSection: React.FC<ServiceTimesSectionProps> = ({
                     </p>
 
                     {item.description && (
-                      <p className="mt-2 text-xs tracking-wide text-white/75 leading-relaxed">
+                      <p className="mt-2 text-base md:text-xs tracking-wide text-white/75 leading-relaxed">
                         {item.description}
                       </p>
                     )}
@@ -343,17 +343,17 @@ export const ServiceTimesSection: React.FC<ServiceTimesSectionProps> = ({
                     </div>
 
                     {/* Compact Calendar Links */}
-                    <div className="flex flex-wrap items-center justify-center gap-3 text-[11px] text-white/75">
+                    <div className="flex flex-wrap items-center justify-center gap-3 text-sm md:text-[11px] text-white/75">
                       <a
                         href={googleCalUrl}
                         target="_blank"
                         rel="noopener noreferrer"
                         aria-label={`Add ${item.title} to Google Calendar`}
-                        className="inline-flex items-center gap-1 hover:text-[#E5C9A8] transition-colors"
+                        className="min-h-[44px] md:min-h-0 px-2 md:px-0 inline-flex items-center gap-1 hover:text-[#E5C9A8] transition-colors"
                       >
-                        <CalendarPlus className="w-3 h-3 text-[#D4B48E]" aria-hidden="true" />
+                        <CalendarPlus className="w-3.5 h-3.5 md:w-3 md:h-3 text-[#D4B48E]" aria-hidden="true" />
                         <span>Google Cal</span>
-                        <ExternalLink className="w-2.5 h-2.5 opacity-75" aria-hidden="true" />
+                        <ExternalLink className="w-3 h-3 md:w-2.5 md:h-2.5 opacity-75" aria-hidden="true" />
                       </a>
 
                       <span aria-hidden="true" className="text-white/25">
@@ -364,16 +364,16 @@ export const ServiceTimesSection: React.FC<ServiceTimesSectionProps> = ({
                         type="button"
                         onClick={() => handleDownloadIcs(item.id, item.calendarEvent)}
                         aria-label={`Download iCal file for ${item.title}`}
-                        className="inline-flex items-center gap-1 hover:text-[#E5C9A8] transition-colors cursor-pointer"
+                        className="min-h-[44px] md:min-h-0 px-2 md:px-0 inline-flex items-center gap-1 hover:text-[#E5C9A8] transition-colors cursor-pointer"
                       >
                         {wasDownloaded ? (
                           <>
-                            <Check className="w-3 h-3 text-emerald-400" aria-hidden="true" />
+                            <Check className="w-3.5 h-3.5 md:w-3 md:h-3 text-emerald-400" aria-hidden="true" />
                             <span className="text-emerald-300">iCal Saved</span>
                           </>
                         ) : (
                           <>
-                            <Download className="w-3 h-3 text-[#D4B48E]" aria-hidden="true" />
+                            <Download className="w-3.5 h-3.5 md:w-3 md:h-3 text-[#D4B48E]" aria-hidden="true" />
                             <span>iCal (.ics)</span>
                           </>
                         )}

@@ -56,7 +56,7 @@ export const CommitteeSection: React.FC<CommitteeSectionProps> = ({
             <HeadingTag className="font-serif text-3xl sm:text-4xl lg:text-[42px] leading-[1.15] font-normal text-[#231F1D]">
               Church Committee Members
             </HeadingTag>
-            <p className="mt-2 text-sm text-[#4A433E] max-w-2xl">
+            <p className="mt-2 text-base md:text-sm text-[#4A433E] max-w-2xl">
               Elected office bearers and committee members serving {churchName} in administration, fellowship, and church care.
             </p>
           </div>
@@ -78,7 +78,7 @@ export const CommitteeSection: React.FC<CommitteeSectionProps> = ({
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
                 placeholder="Search committee member by name or role..."
-                className="w-full pl-10 pr-4 py-2.5 text-sm bg-white border border-[#D4C9BA] focus:border-[#A07850] focus:outline-none rounded-xl shadow-xs"
+                className="w-full min-h-[44px] md:min-h-0 pl-10 pr-4 py-2.5 text-base md:text-sm bg-white border border-[#D4C9BA] focus:border-[#A07850] focus:outline-none rounded-xl shadow-xs"
               />
             </div>
           </div>
@@ -90,14 +90,14 @@ export const CommitteeSection: React.FC<CommitteeSectionProps> = ({
             <p className="font-serif text-xl text-[#231F1D]">
               No committee members listed yet
             </p>
-            <p className="mt-1 text-sm text-[#6D635B]">
+            <p className="mt-1 text-base md:text-sm text-[#6D635B]">
               Church administrators can add committee members from the Church admin portal (Committee tab) at the bottom of the page.
             </p>
           </div>
         ) : filteredMembers.length === 0 ? (
           <div className="py-10 px-6 text-center bg-white border border-[#E5DDD0] rounded-3xl shadow-xs">
             <p className="font-serif text-2xl text-[#231F1D]">No matching committee member found</p>
-            <p className="mt-1.5 text-sm text-[#6D635B]">
+            <p className="mt-1.5 text-base md:text-sm text-[#6D635B]">
               Try searching by role (e.g., President, Secretary, Treasurer) or member name.
             </p>
             <div className="mt-4">
@@ -155,7 +155,7 @@ export const CommitteeSection: React.FC<CommitteeSectionProps> = ({
                       {cleanPhone && (
                         <a
                           href={`tel:${cleanPhone.replace(/[^\d+]/g, '')}`}
-                          className="inline-flex items-center gap-1.5 text-[#231F1D] hover:text-[#85613E] font-medium tabular-nums transition-colors"
+                          className="inline-flex items-center gap-1.5 min-h-[44px] md:min-h-0 text-[#231F1D] hover:text-[#85613E] font-medium tabular-nums transition-colors"
                         >
                           <Phone
                             className="w-3.5 h-3.5 text-[#A07850]"

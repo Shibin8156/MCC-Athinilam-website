@@ -120,11 +120,16 @@ export const CustomizeDrawer: React.FC<CustomizeDrawerProps> = ({
 
   useEffect(() => {
     if (!isOpen) return;
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
     const onKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape') onClose();
     };
     window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
+    return () => {
+      document.body.style.overflow = prevOverflow;
+      window.removeEventListener('keydown', onKey);
+    };
   }, [isOpen, onClose]);
 
   if (!isOpen) return null;
@@ -320,14 +325,14 @@ export const CustomizeDrawer: React.FC<CustomizeDrawerProps> = ({
       aria-modal="true"
       aria-labelledby="customize-drawer-title"
     >
-      <div className="w-full max-w-2xl bg-white h-full flex flex-col shadow-2xl border-l border-[#E5DFD6]">
+      <div className="w-full max-w-2xl bg-white h-full pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)] flex flex-col shadow-2xl border-l border-[#E5DFD6]">
         {/* Header */}
-        <div className="px-6 py-4 border-b border-[#EAE5DD] flex items-center justify-between gap-4">
+        <div className="px-5 sm:px-6 py-4 border-b border-[#EAE5DD] flex items-center justify-between gap-4">
           <div>
             <p className="text-xs uppercase tracking-[0.16em] text-[#85613E] font-medium">
               Church Leadership Portal
             </p>
-            <h2 id="customize-drawer-title" className="font-serif text-2xl text-[#231F1D]">
+            <h2 id="customize-drawer-title" className="font-serif text-xl sm:text-2xl text-[#231F1D]">
               {isAdmin ? 'Submissions Inbox & Church Settings' : 'Admin Sign In'}
             </h2>
           </div>
@@ -335,7 +340,7 @@ export const CustomizeDrawer: React.FC<CustomizeDrawerProps> = ({
             type="button"
             onClick={onClose}
             aria-label="Close customizer"
-            className="w-10 h-10 inline-flex items-center justify-center text-[#6D635B] hover:text-[#231F1D] rounded-full cursor-pointer"
+            className="w-11 h-11 md:w-10 md:h-10 shrink-0 inline-flex items-center justify-center text-[#6D635B] hover:text-[#231F1D] rounded-full cursor-pointer"
           >
             <X className="w-5 h-5" />
           </button>

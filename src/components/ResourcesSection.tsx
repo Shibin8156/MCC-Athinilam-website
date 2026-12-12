@@ -75,7 +75,7 @@ export const ResourcesSection: React.FC<ResourcesSectionProps> = ({
                   <h3 className="font-serif text-2xl text-[#231F1D] font-normal">
                     {item.title}
                   </h3>
-                  <p className="mt-2 text-sm text-[#4A433E] leading-relaxed">
+                  <p className="mt-2 text-base md:text-sm text-[#4A433E] leading-relaxed">
                     {item.description}
                   </p>
                 </div>

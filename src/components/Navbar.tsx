@@ -60,6 +60,22 @@ export const Navbar: React.FC<NavbarProps> = ({
     return () => window.removeEventListener('scroll', onScroll, true);
   }, []);
 
+  useEffect(() => {
+    if (!mobileOpen) return;
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        setMobileOpen(false);
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => {
+      document.body.style.overflow = prevOverflow;
+      window.removeEventListener('keydown', onKeyDown);
+    };
+  }, [mobileOpen]);
+
   const solidBar = forceSolid || scrolled || mobileOpen;
 
   const handleAnchorNavigate = (
@@ -123,18 +139,18 @@ export const Navbar: React.FC<NavbarProps> = ({
   return (
     <header
       ref={headerRef}
-      className={`fixed top-0 inset-x-0 z-40 transition-all duration-300 ${
+      className={`fixed top-0 inset-x-0 z-40 pt-[env(safe-area-inset-top)] transition-all duration-300 ${
         solidBar
           ? 'bg-gradient-to-r from-[#EEF1FF]/78 via-[#F8F8FF]/76 to-[#F2EDFF]/78 backdrop-blur-xl border-b border-[#A49FF9]/35 shadow-[0_8px_28px_-12px_rgba(91,112,251,0.18)]'
           : 'bg-gradient-to-b from-[#1A130D]/50 via-[#1A130D]/18 to-transparent'
       }`}
     >
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-10 h-16 md:h-20 flex items-center justify-between gap-2 sm:gap-8">
+      <div className="max-w-7xl mx-auto px-3.5 sm:px-6 lg:px-10 h-16 md:h-20 flex items-center justify-between gap-2 sm:gap-8">
         {/* Zone 1: Single-line Brand Wordmark */}
         <a
           href="#top"
           onClick={(e) => handleAnchorNavigate(e, '#top')}
-          className={`flex items-center gap-2 sm:gap-3 transition-colors whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 ${
+          className={`flex items-center gap-2 sm:gap-3 min-w-0 min-h-[44px] transition-colors whitespace-nowrap shrink focus-visible:outline-none focus-visible:ring-2 ${
             solidBar ? 'focus-visible:ring-[#5B70FB]' : 'focus-visible:ring-[#A07850]'
           } rounded-sm py-1 ${
             solidBar
@@ -157,7 +173,7 @@ export const Navbar: React.FC<NavbarProps> = ({
             spread={3}
             angle={105}
             pauseBetween={1600}
-            className="font-serif text-lg sm:text-xl md:text-2xl font-medium tracking-tight"
+            className="font-serif text-[17px] sm:text-xl md:text-2xl font-medium tracking-tight truncate max-w-[140px] sm:max-w-none"
           >
             {shortName || churchName}
           </GradientShimmer>
@@ -232,7 +248,7 @@ export const Navbar: React.FC<NavbarProps> = ({
         </nav>
 
         {/* Zone 3: 1 Primary Action + Mobile Menu Trigger */}
-        <div className="flex items-center gap-2 sm:gap-3 shrink-0">
+        <div className="flex items-center gap-1.5 sm:gap-3 shrink-0">
           <LiquidMetalButton
             onClick={onPlanVisit}
             size="sm"
@@ -240,8 +256,8 @@ export const Navbar: React.FC<NavbarProps> = ({
             className="inline-flex"
             buttonClassName={
               solidBar
-                ? 'max-sm:h-[32px] max-sm:px-3 max-sm:text-[10px] max-sm:min-w-0 text-[#16204E] hover:text-[#0C1336] [&>span]:drop-shadow-none focus-visible:ring-[#5B70FB]'
-                : 'max-sm:h-[32px] max-sm:px-3 max-sm:text-[10px] max-sm:min-w-0 text-[#FFFBF4] hover:text-white focus-visible:ring-[#D8B48A]'
+                ? 'max-sm:h-[44px] max-sm:min-h-[44px] max-sm:px-3.5 max-sm:text-[11px] max-sm:min-w-0 text-[#16204E] hover:text-[#0C1336] [&>span]:drop-shadow-none focus-visible:ring-[#5B70FB]'
+                : 'max-sm:h-[44px] max-sm:min-h-[44px] max-sm:px-3.5 max-sm:text-[11px] max-sm:min-w-0 text-[#FFFBF4] hover:text-white focus-visible:ring-[#D8B48A]'
             }
             rimClassName={
               solidBar
@@ -260,7 +276,7 @@ export const Navbar: React.FC<NavbarProps> = ({
             onClick={() => setMobileOpen((prev) => !prev)}
             aria-expanded={mobileOpen}
             aria-label={mobileOpen ? 'Close navigation menu' : 'Open navigation menu'}
-            className={`md:hidden inline-flex items-center justify-center w-10 h-10 rounded-xl transition-colors focus-visible:outline-none focus-visible:ring-2 ${
+            className={`md:hidden inline-flex items-center justify-center w-11 h-11 min-w-[44px] min-h-[44px] rounded-xl transition-colors focus-visible:outline-none focus-visible:ring-2 cursor-pointer ${
               solidBar
                 ? 'text-[#1A1D2E] hover:text-[#4A5CE2] hover:bg-[#5B70FB]/10 focus-visible:ring-[#5B70FB]'
                 : 'text-white hover:text-[#E5C9A8] hover:bg-white/10 focus-visible:ring-[#A07850]'
@@ -271,9 +287,15 @@ export const Navbar: React.FC<NavbarProps> = ({
         </div>
       </div>
 
-      {/* Mobile Drawer */}
+      {/* Mobile Drawer Backdrop + Sheet */}
       {mobileOpen && (
-        <div className="md:hidden nav-dropdown-panel bg-[#FAF8F4]/98 backdrop-blur-md border-t border-[#E5DFD6] rounded-b-3xl shadow-lg px-6 py-5 space-y-3 max-h-[82vh] overflow-y-auto">
+        <>
+          <div
+            aria-hidden="true"
+            onClick={() => setMobileOpen(false)}
+            className="md:hidden fixed inset-0 top-[calc(4rem+env(safe-area-inset-top))] bg-black/30 backdrop-blur-[2px] z-30"
+          />
+          <div className="md:hidden relative z-40 nav-dropdown-panel bg-[#FAF8F4]/98 backdrop-blur-md border-t border-[#E5DFD6] rounded-b-3xl shadow-xl px-5 pt-4 pb-[max(1.25rem,env(safe-area-inset-bottom))] space-y-3 max-h-[82dvh] overflow-y-auto">
           <nav aria-label="Mobile Navigation" className="flex flex-col">
             {/* About */}
             <div className="border-b border-[#EAE3D7]">
@@ -283,7 +305,7 @@ export const Navbar: React.FC<NavbarProps> = ({
                 onClick={() =>
                   setMobileExpanded((prev) => (prev === 'about' ? null : 'about'))
                 }
-                className="w-full py-3 flex items-center justify-between text-base font-medium text-[#231F1D] cursor-pointer"
+                className="w-full min-h-[44px] py-3 flex items-center justify-between text-base font-medium text-[#231F1D] cursor-pointer"
               >
                 <span>About</span>
                 <ChevronDown
@@ -294,14 +316,14 @@ export const Navbar: React.FC<NavbarProps> = ({
                 />
               </button>
               {mobileExpanded === 'about' && (
-                <div className="pb-3 pl-3 flex flex-col gap-1">
+                <div className="pb-3 pl-2 flex flex-col gap-1">
                   <button
                     type="button"
                     onClick={() => {
                       setMobileOpen(false);
                       onOpenAbout('history');
                     }}
-                    className="text-left py-2 px-3 rounded-xl text-sm text-[#4A433E] hover:bg-white hover:text-[#231F1D] cursor-pointer"
+                    className="w-full min-h-[44px] flex items-center text-left py-2.5 px-3 rounded-xl text-base text-[#4A433E] hover:bg-white active:bg-[#EFEAE1] hover:text-[#231F1D] cursor-pointer"
                   >
                     Our History
                   </button>
@@ -311,7 +333,7 @@ export const Navbar: React.FC<NavbarProps> = ({
                       setMobileOpen(false);
                       onOpenAbout('beliefs');
                     }}
-                    className="text-left py-2 px-3 rounded-xl text-sm text-[#4A433E] hover:bg-white hover:text-[#231F1D] cursor-pointer"
+                    className="w-full min-h-[44px] flex items-center text-left py-2.5 px-3 rounded-xl text-base text-[#4A433E] hover:bg-white active:bg-[#EFEAE1] hover:text-[#231F1D] cursor-pointer"
                   >
                     What We Believe
                   </button>
@@ -327,7 +349,7 @@ export const Navbar: React.FC<NavbarProps> = ({
                 onClick={() =>
                   setMobileExpanded((prev) => (prev === 'events' ? null : 'events'))
                 }
-                className="w-full py-3 flex items-center justify-between text-base font-medium text-[#231F1D] cursor-pointer"
+                className="w-full min-h-[44px] py-3 flex items-center justify-between text-base font-medium text-[#231F1D] cursor-pointer"
               >
                 <span>Events</span>
                 <ChevronDown
@@ -338,14 +360,14 @@ export const Navbar: React.FC<NavbarProps> = ({
                 />
               </button>
               {mobileExpanded === 'events' && (
-                <div className="pb-3 pl-3 flex flex-col gap-1">
+                <div className="pb-3 pl-2 flex flex-col gap-1">
                   <button
                     type="button"
                     onClick={() => {
                       setMobileOpen(false);
                       onOpenEventsSchedule('Sunday Meeting');
                     }}
-                    className="text-left py-2 px-3 rounded-xl text-sm text-[#4A433E] hover:bg-white hover:text-[#231F1D] cursor-pointer"
+                    className="w-full min-h-[44px] flex items-center text-left py-2.5 px-3 rounded-xl text-base text-[#4A433E] hover:bg-white active:bg-[#EFEAE1] hover:text-[#231F1D] cursor-pointer"
                   >
                     Sunday Meeting
                   </button>
@@ -355,7 +377,7 @@ export const Navbar: React.FC<NavbarProps> = ({
                       setMobileOpen(false);
                       onOpenEventsSchedule('Weekly Meeting');
                     }}
-                    className="text-left py-2 px-3 rounded-xl text-sm text-[#4A433E] hover:bg-white hover:text-[#231F1D] cursor-pointer"
+                    className="w-full min-h-[44px] flex items-center text-left py-2.5 px-3 rounded-xl text-base text-[#4A433E] hover:bg-white active:bg-[#EFEAE1] hover:text-[#231F1D] cursor-pointer"
                   >
                     Weekly Meeting
                   </button>
@@ -373,7 +395,7 @@ export const Navbar: React.FC<NavbarProps> = ({
                     prev === 'ministries' ? null : 'ministries'
                   )
                 }
-                className="w-full py-3 flex items-center justify-between text-base font-medium text-[#231F1D] cursor-pointer"
+                className="w-full min-h-[44px] py-3 flex items-center justify-between text-base font-medium text-[#231F1D] cursor-pointer"
               >
                 <span>Ministries</span>
                 <ChevronDown
@@ -384,14 +406,14 @@ export const Navbar: React.FC<NavbarProps> = ({
                 />
               </button>
               {mobileExpanded === 'ministries' && (
-                <div className="pb-3 pl-3 flex flex-col gap-1">
+                <div className="pb-3 pl-2 flex flex-col gap-1">
                   <button
                     type="button"
                     onClick={() => {
                       setMobileOpen(false);
                       onOpenMinistries();
                     }}
-                    className="text-left py-2 px-3 rounded-xl text-sm text-[#4A433E] hover:bg-white hover:text-[#231F1D] cursor-pointer"
+                    className="w-full min-h-[44px] flex items-center text-left py-2.5 px-3 rounded-xl text-base text-[#4A433E] hover:bg-white active:bg-[#EFEAE1] hover:text-[#231F1D] cursor-pointer"
                   >
                     Prayer Fellowship Details
                   </button>
@@ -401,7 +423,7 @@ export const Navbar: React.FC<NavbarProps> = ({
                       setMobileOpen(false);
                       onOpenSermons();
                     }}
-                    className="text-left py-2 px-3 rounded-xl text-sm text-[#4A433E] hover:bg-white hover:text-[#231F1D] cursor-pointer"
+                    className="w-full min-h-[44px] flex items-center text-left py-2.5 px-3 rounded-xl text-base text-[#4A433E] hover:bg-white active:bg-[#EFEAE1] hover:text-[#231F1D] cursor-pointer"
                   >
                     Watch Sermon Links
                   </button>
@@ -419,7 +441,7 @@ export const Navbar: React.FC<NavbarProps> = ({
                     prev === 'leadership' ? null : 'leadership'
                   )
                 }
-                className="w-full py-3 flex items-center justify-between text-base font-medium text-[#231F1D] cursor-pointer"
+                className="w-full min-h-[44px] py-3 flex items-center justify-between text-base font-medium text-[#231F1D] cursor-pointer"
               >
                 <span>Leadership</span>
                 <ChevronDown
@@ -430,11 +452,11 @@ export const Navbar: React.FC<NavbarProps> = ({
                 />
               </button>
               {mobileExpanded === 'leadership' && (
-                <div className="pb-3 pl-3 flex flex-col gap-1">
+                <div className="pb-3 pl-2 flex flex-col gap-1">
                   <a
                     href="#pastor"
                     onClick={(e) => handleAnchorNavigate(e, '#pastor')}
-                    className="py-2 px-3 rounded-xl text-sm text-[#4A433E] hover:bg-white hover:text-[#231F1D]"
+                    className="w-full min-h-[44px] flex items-center py-2.5 px-3 rounded-xl text-base text-[#4A433E] hover:bg-white active:bg-[#EFEAE1] hover:text-[#231F1D]"
                   >
                     Pastor
                   </a>
@@ -444,7 +466,7 @@ export const Navbar: React.FC<NavbarProps> = ({
                       setMobileOpen(false);
                       onOpenCommittee();
                     }}
-                    className="text-left py-2 px-3 rounded-xl text-sm text-[#4A433E] hover:bg-white hover:text-[#231F1D] cursor-pointer"
+                    className="w-full min-h-[44px] flex items-center text-left py-2.5 px-3 rounded-xl text-base text-[#4A433E] hover:bg-white active:bg-[#EFEAE1] hover:text-[#231F1D] cursor-pointer"
                   >
                     Committee
                   </button>
@@ -454,7 +476,7 @@ export const Navbar: React.FC<NavbarProps> = ({
                       setMobileOpen(false);
                       onOpenMembers();
                     }}
-                    className="text-left py-2 px-3 rounded-xl text-sm text-[#4A433E] hover:bg-white hover:text-[#231F1D] cursor-pointer"
+                    className="w-full min-h-[44px] flex items-center text-left py-2.5 px-3 rounded-xl text-base text-[#4A433E] hover:bg-white active:bg-[#EFEAE1] hover:text-[#231F1D] cursor-pointer"
                   >
                     Members Details
                   </button>
@@ -475,6 +497,7 @@ export const Navbar: React.FC<NavbarProps> = ({
             />
           </div>
         </div>
+        </>
       )}
     </header>
   );

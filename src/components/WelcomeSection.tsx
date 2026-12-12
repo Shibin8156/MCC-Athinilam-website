@@ -28,10 +28,10 @@ export const WelcomeSection: React.FC<WelcomeSectionProps> = ({
             <h2 className="font-serif text-3xl sm:text-4xl lg:text-[42px] leading-[1.15] font-normal text-[#1A1D2E] text-balance">
               {church.welcomeHeading}
             </h2>
-            <p className="mt-5 text-[15px] sm:text-base leading-relaxed text-[#252A3D]">
+            <p className="mt-5 text-base leading-relaxed text-[#252A3D]">
               {church.welcomeBody}
             </p>
-            <p className="mt-3 text-sm italic font-serif text-[#32384F] text-[17px]">
+            <p className="mt-3 text-base md:text-[17px] italic font-serif text-[#32384F]">
               {church.welcomeSubtext}
             </p>
             <div className="mt-7">
@@ -94,10 +94,10 @@ export const WelcomeSection: React.FC<WelcomeSectionProps> = ({
                 {church.connectHeadingItalic}
               </span>
             </h2>
-            <p className="mt-5 text-[15px] sm:text-base leading-relaxed text-[#252A3D]">
+            <p className="mt-5 text-base leading-relaxed text-[#252A3D]">
               {church.connectBody}
             </p>
-            <p className="mt-3 text-sm italic font-serif text-[#32384F] text-[17px]">
+            <p className="mt-3 text-base md:text-[17px] italic font-serif text-[#32384F]">
               {church.connectSubtext}
             </p>
             <div className="mt-7">
